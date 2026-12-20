@@ -7,7 +7,7 @@ import { db, requestPersistence } from './db.js';
 import { buildPdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.1.1';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
@@ -464,6 +464,7 @@ if ('serviceWorker' in navigator) {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       const offerUpdate = (worker) => {
+        if (document.querySelector('.update-bar')) return;
         const bar = document.createElement('div');
         bar.className = 'update-bar';
         bar.innerHTML = 'A new version is available. <button type="button" class="btn small primary">Update</button>';
@@ -475,6 +476,15 @@ if ('serviceWorker' in navigator) {
         document.body.appendChild(bar);
       };
       if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
+      // Phones often resume the app from memory without reloading it: look for a new version
+      // each time the app comes back to the foreground (at most every 10 minutes).
+      let lastCheck = Date.now();
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && navigator.onLine && Date.now() - lastCheck > 10 * 60 * 1000) {
+          lastCheck = Date.now();
+          reg.update().catch(() => {});
+        }
+      });
       reg.addEventListener('updatefound', () => {
         const w = reg.installing;
         w.addEventListener('statechange', () => {

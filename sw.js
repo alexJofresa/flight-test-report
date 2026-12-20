@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // IMPORTANT: change CACHE_VERSION on every deployment so phones pick up the new version.
-const CACHE_VERSION = 'ftr-v1.1.0';
+const CACHE_VERSION = 'ftr-v1.1.1';
 
 const ASSETS = [
   './',
