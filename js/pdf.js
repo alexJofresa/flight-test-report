@@ -1,5 +1,5 @@
 // Builds an A4 PDF that mirrors the paper sheet, using jsPDF (vendor/jspdf.umd.min.js, global window.jspdf).
-import { FORM, TESTS, SPEED_SYSTEM, resultLabel, finalResult } from './form-definition.js';
+import { FORM, getForm, SPEED_SYSTEM, resultLabel, finalResult, weightLabel } from './form-definition.js';
 
 const INK = [26, 63, 176]; // "pen" blue for everything the pilot filled in
 const BLACK = [20, 20, 20];
@@ -18,6 +18,8 @@ export function buildPdf(report) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
   const h = report.header;
   const f = report.footer;
+  const form = getForm(report);
+  const tandem = form.id === 'tandem';
 
   const color = (c) => doc.setTextColor(c[0], c[1], c[2]);
   const font = (style, size) => { doc.setFont('helvetica', style); doc.setFontSize(size); };
@@ -58,6 +60,17 @@ export function buildPdf(report) {
     }
   }
 
+  // "Label [ ] / Label [ ]" choice list (paper checkboxes); returns the x where it ends.
+  function choices(x, y, opts, value, sep = ' / ', size = 8.5) {
+    opts.forEach((o, i) => {
+      x = label(o.l, x, y, 'normal', size) + 1;
+      checkbox(x, y, value === o.v);
+      x += 3.8;
+      if (i < opts.length - 1) x = label(sep, x, y, 'normal', size);
+    });
+    return x;
+  }
+
   function resultBox(x, y, w, hgt, value) {
     doc.setDrawColor(...BLACK);
     doc.setLineWidth(0.35);
@@ -75,39 +88,62 @@ export function buildPdf(report) {
   font('normal', 8); text(FORM.lab.address, M, 19.5);
   font('normal', 7.5); color(GREY); text(FORM.lab.tagline, M, 23.5);
 
-  let x = label(FORM.title + ' | ', M, 32, 'bold', 14);
+  let x = label(form.title + ' | ', M, 32, 'bold', 14);
   font('bold', 14); color(ACCENT); text(FORM.standard, x, 32); color(BLACK);
 
   // ---------- Header ----------
   let y = 40;
-  x = label('Place:', M, y); fill(h.place, x + 1, y, 60 - x);
-  x = label('Pilot:', 64, y); fill(h.pilot, x + 1, y, 120 - x);
-  x = label('Total weight in flight:', 124, y); fill(h.totalWeight, x + 1, y, 170 - x);
-  x = label('kg', 171, y);
-  label('Min', 177, y, 'normal', 8); checkbox(183, y, h.weightConfig === 'min');
-  label('Max', 188, y, 'normal', 8); checkbox(195, y, h.weightConfig === 'max');
-
-  y = 46.5;
-  x = label('Date:', M, y); fill(formatDate(h.date), x + 1, y, 60 - x);
   const glider = [h.gliderManufacturer, h.gliderModel, h.gliderSize].filter(Boolean).join(' ');
-  x = label('Glider:', 64, y); fill(glider, x + 1, y, 160 - x);
-  x = label('Trimmers:', 164, y); fill(h.trimmers, x + 1, y, R - x);
+  const opt = (v) => ({ v, l: weightLabel(v) });
+  if (!tandem) {
+    x = label('Place:', M, y); fill(h.place, x + 1, y, 60 - x);
+    x = label('Pilot:', 64, y); fill(h.pilot, x + 1, y, 120 - x);
+    x = label('Total weight in flight:', 124, y); fill(h.totalWeight, x + 1, y, 170 - x);
+    x = label('kg', 171, y);
+    label('Min', 177, y, 'normal', 8); checkbox(183, y, h.weightConfig === 'min');
+    label('Max', 188, y, 'normal', 8); checkbox(195, y, h.weightConfig === 'max');
+
+    y = 46.5;
+    x = label('Date:', M, y); fill(formatDate(h.date), x + 1, y, 60 - x);
+    x = label('Glider:', 64, y); fill(glider, x + 1, y, 160 - x);
+    x = label('Trimmers:', 164, y); fill(h.trimmers, x + 1, y, R - x);
+  } else {
+    x = label('Place:', M, y); fill(h.place, x + 1, y, 58 - x);
+    x = label('Pilot:', 60, y); fill(h.pilot, x + 1, y, 106 - x);
+    x = label('Total weight in flight:', 109, y); fill(h.totalWeight, x + 1, y, 151 - x);
+    label('kg  /', 152, y);
+    choices(161, y, [opt('min'), opt('mid'), opt('max')], h.weightConfig, '  ', 8);
+
+    y = 46.5;
+    x = label('Date:', M, y); fill(formatDate(h.date), x + 1, y, 58 - x);
+    x = label('Glider:', 60, y); fill(glider, x + 1, y, 128 - x);
+    x = label('Trimmers: [', 133, y);
+    x = choices(x + 0.5, y, [{ v: 'close', l: 'Close' }, { v: 'open', l: 'Open' }], h.trimmers);
+    label(']', x, y);
+  }
 
   y = 53;
   x = label('Harness:', M, y); fill(h.harness, x + 1, y, 100 - x);
   x = label('Dist btwn kara:', 104, y); fill(h.distKara, x + 1, y, 140 - x); label('cm', 141, y);
   x = label('Dist btwn seat:', 152, y); fill(h.distSeat, x + 1, y, 192 - x); label('cm', 193, y);
 
+  if (tandem) {
+    y = 59.5;
+    x = label('Type of spreaders:', M, y);
+    choices(x + 1.5, y, [{ v: 'na', l: 'N/A' }, { v: 'soft', l: 'Soft' }, { v: 'rigid', l: 'Rigid' }], h.spreaderType);
+    x = label('Length of spreaders (rigid only):', 104, y); fill(h.spreaderLength, x + 1, y, 186 - x); label('cm', 187, y);
+  }
+
   // ---------- Table ----------
-  y = 61;
+  y = tandem ? 67.5 : 61;
   label('N°', M, y, 'bold', 10);
   label('Definition', 20, y, 'bold', 10);
   label('Result', RES_X - 1, y, 'bold', 10);
   label('Flight n°', FLT_X + 1, y, 'bold', 10);
 
-  const rowH = 5.45;
-  let top = 63;
-  for (const t of TESTS) {
+  const rowH = tandem ? 5.8 : 5.45;
+  let top = y + 2;
+  for (const t of form.tests) {
     const d = report.tests[t.id] || {};
     const base = top + 3.9;
 
@@ -151,7 +187,18 @@ export function buildPdf(report) {
     // Result + flight
     if (t.twice) { font('normal', 9); text('*', RES_X - 3, base + 0.8); }
     resultBox(RES_X, top + 0.4, 12, rowH - 0.8, resultLabel(d.result));
-    if (d.flight) { font('normal', 10); color(INK); text(d.flight, FLT_X + 8, base + 0.2, { align: 'center' }); color(BLACK); }
+    if (t.at170) {
+      // light-blue "170kg" cell, as on the paper tandem sheet
+      doc.setFillColor(207, 234, 252);
+      doc.rect(FLT_X + 1, top + 0.5, R - FLT_X - 1, rowH - 1, 'F');
+      font('normal', 6.5); doc.setTextColor(11, 92, 143); text('170kg', FLT_X + 1.6, base);
+      if (d.flight) {
+        let fs = 9; font('normal', fs);
+        while (fs > 6 && doc.getTextWidth(d.flight) > 7) { fs -= 0.5; doc.setFontSize(fs); }
+        color(INK); text(d.flight, FLT_X + 12.3, base + 0.1, { align: 'center' });
+      }
+      color(BLACK);
+    } else if (d.flight) { font('normal', 10); color(INK); text(d.flight, FLT_X + 8, base + 0.2, { align: 'center' }); color(BLACK); }
     doc.setDrawColor(...LIGHT); doc.setLineWidth(0.15);
     doc.line(FLT_X + 1, top + rowH - 0.2, R, top + rowH - 0.2);
     doc.line(M, top + rowH, RES_X - 4, top + rowH);
@@ -187,15 +234,18 @@ export function buildPdf(report) {
   label('Yes', x + 5, y, 'normal', 9); checkbox(x + 11.5, y, f.crossLine === 'yes');
   label('No', x + 17, y, 'normal', 9); checkbox(x + 22.5, y, f.crossLine === 'no');
 
-  y += 8;
-  label('Speed system configuration in flight:', 20, y, 'bold', 9.5);
-  SPEED_SYSTEM.forEach((opt, i) => {
-    const bx = 100 + i * 25;
-    checkbox(bx + 2, y, f.speedSystem === opt.v, 4);
-    font('normal', 7.5); color(BLACK); text(opt.l, bx + 4, y + 3.8, { align: 'center' });
-  });
-
-  y += 10;
+  if (form.speedSystem) {
+    y += 8;
+    label('Speed system configuration in flight:', 20, y, 'bold', 9.5);
+    SPEED_SYSTEM.forEach((so, i) => {
+      const bx = 100 + i * 25;
+      checkbox(bx + 2, y, f.speedSystem === so.v, 4);
+      font('normal', 7.5); color(BLACK); text(so.l, bx + 4, y + 3.8, { align: 'center' });
+    });
+    y += 10;
+  } else {
+    y += 9;
+  }
   label('Result of manufacturer requirements:', 20, y, 'bold', 9.5);
   resultBox(84, y - 4.2, 10, 5.6, f.manufacturerReq);
   label('(P: Passed / F: Failed)', 97, y, 'normal', 7.5);
@@ -220,12 +270,12 @@ export function buildPdf(report) {
   font('normal', 8); color(BLACK); text('* Executed twice', R, y, { align: 'right' });
 
   // ---------- Page 2: notes / long comments ----------
-  const notes = TESTS.filter((t) => !t.other && (report.tests[t.id]?.note || '').trim());
+  const notes = form.tests.filter((t) => !t.other && (report.tests[t.id]?.note || '').trim());
   if (notes.length || overflow) {
     doc.addPage();
     let py = 18;
     font('bold', 12); color(BRAND); text('Additional notes', M, py);
-    font('normal', 9); color(GREY); text(`${glider || ''}  ·  ${h.totalWeight ? h.totalWeight + ' kg' : ''}  ·  ${formatDate(h.date)}`, M, py + 5);
+    font('normal', 9); color(GREY); text(`${tandem ? 'Tandem  ·  ' : ''}${glider || ''}  ·  ${h.totalWeight ? h.totalWeight + ' kg' : ''}  ·  ${formatDate(h.date)}`, M, py + 5);
     py += 14;
     const block = (title, body) => {
       font('bold', 9.5); color(BLACK);
@@ -250,7 +300,7 @@ export function buildPdf(report) {
     doc.setDrawColor(...GREY); doc.setLineWidth(0.3);
     doc.line(M, 286, R, 286);
     font('normal', 7); color(GREY);
-    text(FORM.revision, M, 290);
+    text(form.revision, M, 290);
     text(`Page ${p}/${pages}`, 105, 290, { align: 'center' });
     text('Digital report · ' + new Date().toLocaleString('en-GB'), R, 290, { align: 'right' });
   }

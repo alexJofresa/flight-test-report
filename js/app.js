@@ -1,13 +1,13 @@
 import {
-  FORM, TESTS, RESULTS, GRADE_ORDER, HEADER_FIELDS, SPEED_SYSTEM, SCHEMA_VERSION,
+  FORM, FORMS, getForm, RESULTS, GRADE_ORDER, SPEED_SYSTEM, SCHEMA_VERSION,
   newReport, normalizeReport, progress, suggestedFinalResult, finalResult, reportTitle,
-  fileBaseName, resultLabel, isRowDone,
+  fileBaseName, resultLabel, isRowDone, weightLabel, trimmerLabel,
 } from './form-definition.js';
 import { db, requestPersistence } from './db.js';
 import { buildPdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
@@ -130,18 +130,23 @@ async function renderList() {
       <input type="file" id="import-file" accept="application/json,.json" hidden>
     </header>
     <main class="list">
-      <button class="btn primary big" id="new-btn" type="button">+ New report</button>
-      ${reports.length ? '' : '<p class="empty">No reports yet. Tap “New report” to start one.</p>'}
+      <div class="new-row">
+        <button class="btn primary big" data-new="solo" type="button">+ Solo</button>
+        <button class="btn primary big tandem" data-new="tandem" type="button">+ Tandem</button>
+      </div>
+      ${reports.length ? '' : '<p class="empty">No reports yet. Tap “+ Solo” or “+ Tandem” to start one.</p>'}
       ${reports.map(listCard).join('')}
-      <p class="fineprint">Reports are stored on this device only. Export the JSON from a report to back it up or move it to another phone.<br>App ${APP_VERSION} · form ${esc(FORM.revision)}</p>
+      <p class="fineprint">Reports are stored on this device only. Export the JSON from a report to back it up or move it to another phone.<br>App ${APP_VERSION} · solo form ${esc(FORMS.solo.revision)} · tandem form ${esc(FORMS.tandem.revision)}</p>
     </main>`;
 
-  $app.querySelector('#new-btn').onclick = async () => {
-    const r = newReport(loadDefaults());
-    await db.put(r);
-    requestPersistence();
-    location.hash = '#/r/' + encodeURIComponent(r.id);
-  };
+  $app.querySelectorAll('[data-new]').forEach((b) => {
+    b.onclick = async () => {
+      const r = newReport(b.dataset.new, loadDefaults());
+      await db.put(r);
+      requestPersistence();
+      location.hash = '#/r/' + encodeURIComponent(r.id);
+    };
+  });
   const file = $app.querySelector('#import-file');
   $app.querySelector('#import-btn').onclick = () => file.click();
   file.onchange = () => importFiles(file.files);
@@ -153,9 +158,16 @@ async function renderList() {
     el.onclick = async (e) => {
       e.stopPropagation();
       const src = reports.find((r) => r.id === el.dataset.dup);
-      const r = newReport(loadDefaults());
-      r.header = { ...src.header, date: r.header.date, totalWeight: '',
-        weightConfig: src.header.weightConfig === 'min' ? 'max' : src.header.weightConfig === 'max' ? 'min' : '' };
+      const r = newReport(src.gliderType, loadDefaults());
+      if (src.gliderType === 'tandem') {
+        // Tandem: same weight, switch trimmers Close <-> Open (e.g. "Min closed" -> "Min open").
+        const t = src.header.trimmers;
+        r.header = { ...src.header, date: r.header.date, trimmers: t === 'close' ? 'open' : t === 'open' ? 'close' : '' };
+      } else {
+        // Solo: switch Min <-> Max, weight to be entered.
+        r.header = { ...src.header, date: r.header.date, totalWeight: '',
+          weightConfig: src.header.weightConfig === 'min' ? 'max' : src.header.weightConfig === 'max' ? 'min' : '' };
+      }
       r.footer.inspectorName = src.footer.inspectorName || r.footer.inspectorName;
       await db.put(r);
       location.hash = '#/r/' + encodeURIComponent(r.id);
@@ -176,9 +188,11 @@ function listCard(r) {
   const h = r.header;
   const p = progress(r);
   const fr = finalResult(r);
+  const tandem = r.gliderType === 'tandem';
   const meta = [
     h.totalWeight && h.totalWeight + ' kg',
-    h.weightConfig && (h.weightConfig === 'min' ? 'Min' : 'Max'),
+    weightLabel(h.weightConfig),
+    tandem && h.trimmers && 'trimmers ' + trimmerLabel(h.trimmers).toLowerCase(),
     formatDate(h.date),
     h.place,
     h.pilot,
@@ -186,7 +200,7 @@ function listCard(r) {
   return `
     <article class="card report-card" data-open="${esc(r.id)}">
       <div class="rc-main">
-        <div class="rc-title">${esc(reportTitle(r))}</div>
+        <div class="rc-title">${tandem ? '<span class="badge tandem">Tandem</span> ' : ''}${esc(reportTitle(r))}</div>
         <div class="rc-meta">${esc(meta) || '&nbsp;'}</div>
         <div class="progress"><span style="width:${(p.done / p.total) * 100}%"></span></div>
         <div class="rc-meta">${p.done}/${p.total} tests filled</div>
@@ -241,30 +255,25 @@ function renderForm() {
   const r = current;
   const h = r.header;
   const f = r.footer;
+  const form = getForm(r);
   document.title = reportTitle(r);
 
   $app.innerHTML = `
-    <header class="topbar">
+    <header class="topbar ${form.id}">
       <button class="btn ghost back" type="button" id="back-btn" aria-label="Back to reports">‹ Reports</button>
-      <div class="topbar-title" id="form-title">${esc(reportTitle(r))}<small><span id="progress-text"></span> · <span id="save-state" data-state="saved">Saved</span></small></div>
+      <div class="topbar-title" id="form-title">${esc(reportTitle(r))}<small>${form.id === 'tandem' ? 'Tandem · ' : ''}<span id="progress-text"></span> · <span id="save-state" data-state="saved">Saved</span></small></div>
       <button class="btn ghost" type="button" id="to-export">Export</button>
     </header>
     <main class="form">
       <section class="card">
-        <h2>Glider &amp; flight</h2>
+        <h2>${form.id === 'tandem' ? '<span class="badge tandem">Tandem</span> ' : ''}Glider &amp; flight</h2>
         <div class="grid">
-          ${HEADER_FIELDS.map((fd) => `
-            <label class="field ${fd.id === 'place' || fd.id === 'pilot' || fd.id === 'harness' || fd.id === 'gliderModel' ? 'wide' : ''}">
-              <span>${esc(fd.label)}${fd.unit ? ` (${esc(fd.unit)})` : ''}</span>
-              <input type="${fd.type || 'text'}" ${fd.inputmode ? `inputmode="${fd.inputmode}"` : ''} data-path="header.${fd.id}" value="${esc(h[fd.id])}" autocomplete="off">
-            </label>
-            ${fd.id === 'totalWeight' ? `<div class="field"><span>Weight config.</span>${seg('header.weightConfig', [{ v: 'min', l: 'Min' }, { v: 'max', l: 'Max' }], h.weightConfig)}</div>` : ''}
-          `).join('')}
+          ${form.headerFields.map((fd) => headerFieldHtml(fd, h)).join('')}
         </div>
       </section>
 
-      <h2 class="section-title">Tests <span class="legend">* executed twice</span></h2>
-      ${TESTS.map(rowHtml).join('')}
+      <h2 class="section-title">Tests <span class="legend">* executed twice${form.tests.some((t) => t.at170) ? ' · 170 kg = test at 170 kg' : ''}</span></h2>
+      ${form.tests.map(rowHtml).join('')}
 
       <section class="card">
         <h2>Comments &amp; result</h2>
@@ -273,7 +282,7 @@ function renderForm() {
         <div class="grid">
           <div class="field"><span>Folding line used</span>${seg('footer.foldingLine', [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }], f.foldingLine)}</div>
           <div class="field"><span>Cross line used</span>${seg('footer.crossLine', [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }], f.crossLine)}</div>
-          <div class="field wide"><span>Speed system configuration in flight</span>${seg('footer.speedSystem', SPEED_SYSTEM, f.speedSystem)}</div>
+          ${form.speedSystem ? `<div class="field wide"><span>Speed system configuration in flight</span>${seg('footer.speedSystem', SPEED_SYSTEM, f.speedSystem)}</div>` : ''}
           <div class="field wide"><span>Result of manufacturer requirements</span>${seg('footer.manufacturerReq', [{ v: 'P', l: 'P – Passed' }, { v: 'F', l: 'F – Failed' }], f.manufacturerReq)}</div>
           <div class="field wide"><span>Test final result <em id="suggested"></em></span>${seg('footer.finalResult', GRADE_ORDER, f.finalResult, 'grades')}</div>
           <label class="field wide"><span>Inspector name</span>
@@ -295,7 +304,7 @@ function renderForm() {
           <button type="button" class="btn" data-export="json-download">Download JSON</button>
         </div>
       </section>
-      <p class="fineprint">${esc(FORM.revision)} · App ${APP_VERSION}</p>
+      <p class="fineprint">${esc(form.name)} form ${esc(form.revision)} · App ${APP_VERSION}</p>
     </main>`;
 
   updateSummary();
@@ -310,6 +319,26 @@ function renderForm() {
     scheduleSave();
   };
   $app.querySelectorAll('[data-export]').forEach((b) => { b.onclick = () => doExport(b.dataset.export); });
+}
+
+function headerFieldHtml(fd, h) {
+  const label = `<span>${esc(fd.label)}${fd.unit ? ` (${esc(fd.unit)})` : ''}</span>`;
+  const show = fd.showIf ? `data-showif="${fd.showIf.field}=${fd.showIf.value}" ${h[fd.showIf.field] === fd.showIf.value ? '' : 'hidden'}` : '';
+  if (fd.type === 'seg') {
+    return `<div class="field ${fd.wide ? 'wide' : ''}" ${show}>${label}${seg(`header.${fd.id}`, fd.options, h[fd.id])}</div>`;
+  }
+  return `
+    <label class="field ${fd.wide ? 'wide' : ''}" ${show}>${label}
+      <input type="${fd.type || 'text'}" ${fd.inputmode ? `inputmode="${fd.inputmode}"` : ''} data-path="header.${fd.id}" value="${esc(h[fd.id])}" autocomplete="off">
+    </label>`;
+}
+
+// Show/hide header fields that depend on another field (e.g. spreader length only for rigid spreaders).
+function refreshConditional() {
+  document.querySelectorAll('[data-showif]').forEach((el) => {
+    const [field, value] = el.dataset.showif.split('=');
+    el.hidden = current.header[field] !== value;
+  });
 }
 
 function rowHtml(t) {
@@ -334,6 +363,7 @@ function rowHtml(t) {
       <div class="row-head">
         <span class="no">${esc(t.no)}</span>
         <span class="row-label">${esc(t.label)}${t.sub ? ` <small>${esc(t.sub)}</small>` : ''}</span>
+        ${t.at170 ? '<span class="badge kg170" title="Test at 170 kg">170 kg</span>' : ''}
         ${t.twice ? '<span class="twice" title="Executed twice">*</span>' : ''}
       </div>
       ${fields ? `<div class="fields">${fields}</div>` : ''}
@@ -369,7 +399,7 @@ function updateSummary() {
 function refreshRowDone(el) {
   const row = el.closest('[data-test]');
   if (!row) return;
-  const t = TESTS.find((x) => x.id === row.dataset.test);
+  const t = getForm(current).tests.find((x) => x.id === row.dataset.test);
   row.classList.toggle('done', isRowDone(t, current.tests[t.id]));
 }
 
@@ -392,6 +422,7 @@ $app.addEventListener('click', (e) => {
     const val = getPath(current, path) === btn.dataset.val ? '' : btn.dataset.val;
     setPath(current, path, val);
     document.querySelectorAll(`[data-set="${path}"]`).forEach((b) => b.classList.toggle('on', b.dataset.val === val));
+    if (path.startsWith('header.')) refreshConditional();
   } else if (btn.dataset.multi) {
     const path = btn.dataset.multi;
     let arr = getPath(current, path);

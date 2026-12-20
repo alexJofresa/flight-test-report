@@ -16,6 +16,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
@@ -85,14 +86,22 @@ input:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0
 /* segmented control */
 .seg { display: flex; flex-wrap: wrap; gap: .35rem; }
 .seg button {
-  flex: 1 1 auto; min-width: 3rem; min-height: 44px; font: inherit; font-weight: 600;
-  border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 8px; padding: .4rem .6rem; cursor: pointer;
+  flex: 1 1 auto; min-width: 2.75rem; min-height: 44px; font: inherit; font-weight: 600;
+  border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 8px; padding: .4rem .35rem; cursor: pointer;
 }
 .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
 .seg.grades button.auto { border: 2px dashed var(--brand); color: var(--brand); }
 
+/* ---------- solo / tandem ---------- */
+:root { --tandem: #0f766e; }
+.new-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: .9rem; }
+.btn.primary.tandem { background: var(--tandem); border-color: var(--tandem); }
+.topbar.tandem { background: var(--tandem); }
+.badge { display: inline-block; vertical-align: middle; font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 6px; letter-spacing: .02em; }
+.badge.tandem { background: #d5f0ec; color: var(--tandem); }
+.badge.kg170 { background: #cfeafc; color: #0b5c8f; flex: none; white-space: nowrap; }
+
 /* ---------- report list ---------- */
-.list .btn.big { margin-bottom: .9rem; }
 .report-card { display: grid; grid-template-columns: 1fr auto; gap: .4rem .8rem; cursor: pointer; }
 .rc-title { font-weight: 700; font-size: 1.05rem; }
 .rc-meta { font-size: .85rem; color: var(--muted); }

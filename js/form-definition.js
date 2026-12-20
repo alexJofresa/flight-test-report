@@ -1,17 +1,17 @@
-// Single source of truth for the paper form
-// "REPORT FLIGHTS TESTS | EN 926-2:2013+A1:2021" (Air Turquoise, Rev 17 | 14.03.2024).
+// Single source of truth for the paper forms (Air Turquoise):
+//   solo:   "REPORT FLIGHTS TESTS | EN 926-2:2013+A1:2021"          Rev 17 | 14.03.2024
+//   tandem: "REPORT FLIGHT TEST | TANDEM | EN 926-2:2013+A1:2021"   Rev 17 | 23.05.2024
 // The UI, the PDF and the JSON export are all generated from this file.
-// When the paper form changes, update it here and bump FORM.revision.
+// When a paper form changes, update it here and bump that form's revision.
 //
 // Test IDs are stable keys used in the JSON export (and a later P-test import):
-// never rename an existing ID, only add new ones.
+// never rename an existing ID, only add new ones. Solo and tandem share the same IDs.
 
-export const SCHEMA_VERSION = 1;
+// 2: adds gliderType (solo/tandem), spreaderType, spreaderLength. Version 1 files load as solo.
+export const SCHEMA_VERSION = 2;
 
 export const FORM = {
   standard: 'EN 926-2:2013+A1:2021',
-  title: 'REPORT FLIGHTS TESTS',
-  revision: 'Rev 17 | 14.03.2024',
   lab: {
     name: 'AIR TURQUOISE SA | PARA-TEST.COM',
     address: 'Route du Pré-au-Comte 8 | CH-1844 Villeneuve',
@@ -43,7 +43,7 @@ const BIG_EARS = [
 
 // twice: true => marked "*" (Executed twice) on the paper form.
 // fields: numeric inputs written on the form. groups: criteria to circle.
-export const TESTS = [
+const SOLO_TESTS = [
   { id: 't01_inflation', no: '1', label: 'Inflation/take-off', twice: true,
     groups: [{ id: 'behaviour', type: 'single', sep: ' / ', options: [o('smooth_easy', 'smooth-easy'), o('need_pilot_action', 'need pilot action'), o('overshoots', 'overshoots')] }] },
   { id: 't02_landing', no: '2', label: 'Landing' },
@@ -91,31 +91,79 @@ export const TESTS = [
     groups: [{ id: 'answer', type: 'single', sep: '  ', options: [o('yes', 'Yes'), o('no', 'No')] }] },
 ];
 
-// Header fields (top of the sheet).
-export const HEADER_FIELDS = [
-  { id: 'place', label: 'Place' },
+// ---------- Tandem: same tests minus the accelerated ones (no speed system) ----------
+const TANDEM_EXCLUDED = new Set(['t05_pitch_exit_acc', 't06_pitch_control_acc', 't10_sym_front_acc', 't14_small_asym_acc', 't14_large_asym_acc', 't21_big_ears_acc']);
+// Rows marked "170kg" (blue) on the tandem sheet.
+const TANDEM_AT170 = new Set(['t13_full_stall', 't14_large_asym', 't15_directional_asym', 't18_spin_recovery', 't19_b_line_stall']);
+const TANDEM_TESTS = SOLO_TESTS.filter((t) => !TANDEM_EXCLUDED.has(t.id)).map((t) => {
+  const c = { ...t };
+  if (TANDEM_AT170.has(t.id)) c.at170 = true;
+  if (t.id === 't03_speeds') c.fields = t.fields.filter((f) => f.id !== 'v_max'); // [min | trim km/h]
+  return c;
+});
+
+// ---------- Header fields (top of the sheet) ----------
+// type: 'text' (default) | 'date' | 'seg' (buttons, one choice). showIf: only shown when another field has a value.
+const COMMON_HEAD = [
+  { id: 'place', label: 'Place', wide: true },
   { id: 'date', label: 'Date', type: 'date' },
-  { id: 'pilot', label: 'Pilot' },
+  { id: 'pilot', label: 'Pilot', wide: true },
   { id: 'gliderManufacturer', label: 'Glider manufacturer' },
-  { id: 'gliderModel', label: 'Glider model' },
+  { id: 'gliderModel', label: 'Glider model', wide: true },
   { id: 'gliderSize', label: 'Size' },
-  { id: 'harness', label: 'Harness' },
+  { id: 'harness', label: 'Harness', wide: true },
   { id: 'totalWeight', label: 'Total weight in flight', unit: 'kg', inputmode: 'decimal' },
+];
+const WEIGHT_LABELS = { min: 'Min', mid: 'Mid', max: 'Max' };
+const TRIMMER_LABELS = { close: 'Close', open: 'Open' };
+export const weightLabel = (v) => WEIGHT_LABELS[v] || '';
+export const trimmerLabel = (v) => TRIMMER_LABELS[v] || v || '';
+
+const SOLO_HEAD = [
+  ...COMMON_HEAD,
+  { id: 'weightConfig', label: 'Weight config.', type: 'seg', options: [o('min', 'Min'), o('max', 'Max')] },
   { id: 'trimmers', label: 'Trimmers' },
   { id: 'distKara', label: 'Dist btwn kara', unit: 'cm', inputmode: 'decimal' },
   { id: 'distSeat', label: 'Dist btwn seat', unit: 'cm', inputmode: 'decimal' },
 ];
+const TANDEM_HEAD = [
+  ...COMMON_HEAD,
+  { id: 'weightConfig', label: 'Weight config.', type: 'seg', options: [o('min', 'Min'), o('mid', 'Mid'), o('max', 'Max')] },
+  { id: 'trimmers', label: 'Trimmers', type: 'seg', wide: true, options: [o('close', 'Close'), o('open', 'Open')] },
+  { id: 'distKara', label: 'Dist btwn kara', unit: 'cm', inputmode: 'decimal' },
+  { id: 'distSeat', label: 'Dist btwn seat', unit: 'cm', inputmode: 'decimal' },
+  { id: 'spreaderType', label: 'Type of spreaders', type: 'seg', wide: true, options: [o('na', 'N/A'), o('soft', 'Soft'), o('rigid', 'Rigid')] },
+  { id: 'spreaderLength', label: 'Length of spreaders (rigid only)', unit: 'cm', inputmode: 'decimal', wide: true, showIf: { field: 'spreaderType', value: 'rigid' } },
+];
 
 export const SPEED_SYSTEM = [o('cross', 'cross'), o('middle', 'middle'), o('touch', 'touch'), o('limiter', 'limiter')];
 
+// ---------- The two forms ----------
+export const FORMS = {
+  solo: {
+    id: 'solo', name: 'Solo', title: 'REPORT FLIGHTS TESTS', revision: 'Rev 17 | 14.03.2024',
+    tests: SOLO_TESTS, headerFields: SOLO_HEAD, speedSystem: true, filePrefix: 'EN926-2',
+  },
+  tandem: {
+    id: 'tandem', name: 'Tandem', title: 'REPORT FLIGHT TEST | TANDEM', revision: 'Rev 17 | 23.05.2024',
+    tests: TANDEM_TESTS, headerFields: TANDEM_HEAD, speedSystem: false, filePrefix: 'EN926-2-Tandem',
+  },
+};
+
+export function getForm(report) {
+  return FORMS[report && report.gliderType] || FORMS.solo;
+}
+
 // Blank report.
-export function newReport(defaults = {}) {
+export function newReport(type = 'solo', defaults = {}) {
+  const form = FORMS[type] || FORMS.solo;
   const now = new Date().toISOString();
   return {
     id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
     schemaVersion: SCHEMA_VERSION,
+    gliderType: form.id, // 'solo' | 'tandem'
     standard: FORM.standard,
-    formRevision: FORM.revision,
+    formRevision: form.revision,
     createdAt: now,
     updatedAt: now,
     header: {
@@ -123,15 +171,19 @@ export function newReport(defaults = {}) {
       date: new Date().toISOString().slice(0, 10),
       pilot: defaults.pilot || '',
       gliderManufacturer: '', gliderModel: '', gliderSize: '',
-      harness: '', totalWeight: '', weightConfig: '', // 'min' | 'max'
-      trimmers: '', distKara: '', distSeat: '',
+      harness: '', totalWeight: '',
+      weightConfig: '', // solo: min | max; tandem: min | mid | max
+      trimmers: '', // solo: free text; tandem: close | open
+      distKara: '', distSeat: '',
+      spreaderType: '', // tandem only: na | soft | rigid
+      spreaderLength: '', // tandem only, cm (rigid spreaders)
     },
-    tests: Object.fromEntries(TESTS.map((t) => [t.id, emptyTest()])),
+    tests: Object.fromEntries(form.tests.map((t) => [t.id, emptyTest()])),
     footer: {
       comments: '',
       foldingLine: '', // 'yes' | 'no'
       crossLine: '',
-      speedSystem: '', // cross | middle | touch | limiter
+      speedSystem: '', // solo only: cross | middle | touch | limiter
       manufacturerReq: '', // 'P' | 'F'
       finalResult: '', // '' = use the suggested result
       inspectorName: defaults.inspectorName || defaults.pilot || '',
@@ -144,14 +196,16 @@ export function emptyTest() {
   return { result: '', flight: '', criteria: {}, values: {}, note: '' };
 }
 
-// Make sure an imported or older report has every key the current form expects.
+// Make sure an imported or older report has every key its form expects.
+// Reports without gliderType (schema 1) are solo reports.
 export function normalizeReport(r) {
-  const base = newReport();
-  const out = { ...base, ...r };
+  const type = FORMS[r.gliderType] ? r.gliderType : 'solo';
+  const base = newReport(type);
+  const out = { ...base, ...r, gliderType: type, schemaVersion: SCHEMA_VERSION };
   out.header = { ...base.header, ...(r.header || {}) };
   out.footer = { ...base.footer, ...(r.footer || {}) };
   out.tests = { ...(r.tests || {}) };
-  for (const t of TESTS) out.tests[t.id] = { ...emptyTest(), ...(out.tests[t.id] || {}) };
+  for (const t of FORMS[type].tests) out.tests[t.id] = { ...emptyTest(), ...(out.tests[t.id] || {}) };
   return out;
 }
 
@@ -162,14 +216,15 @@ export function isRowDone(test, data) {
 }
 
 export function progress(report) {
-  const done = TESTS.filter((t) => isRowDone(t, report.tests[t.id])).length;
-  return { done, total: TESTS.length };
+  const tests = getForm(report).tests;
+  const done = tests.filter((t) => isRowDone(t, report.tests[t.id])).length;
+  return { done, total: tests.length };
 }
 
-// Worst grade among all rows (N/A and empty ignored).
+// Worst grade among the rows of the report's form (N/A and empty ignored).
 export function suggestedFinalResult(report) {
   let worst = -1;
-  for (const t of TESTS) {
+  for (const t of getForm(report).tests) {
     const i = GRADE_ORDER.indexOf(report.tests[t.id]?.result);
     if (i > worst) worst = i;
   }
@@ -188,8 +243,10 @@ export function reportTitle(report) {
 
 export function fileBaseName(report) {
   const h = report.header;
-  const parts = ['EN926-2', h.gliderManufacturer, h.gliderModel, h.gliderSize, h.weightConfig, h.totalWeight && h.totalWeight + 'kg', h.date]
+  const form = getForm(report);
+  const trim = form.id === 'tandem' ? h.trimmers : '';
+  const parts = [form.filePrefix, h.gliderManufacturer, h.gliderModel, h.gliderSize, h.weightConfig, trim, h.totalWeight && h.totalWeight + 'kg', h.date]
     .filter(Boolean)
-    .map((s) => String(s).trim().replace(/[^\w.-]+/g, '-'));
+    .map((s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').trim().replace(/[^\w.-]+/g, '-')); // "39 m²" -> "39-m2", "é" -> "e"
   return parts.join('_');
 }

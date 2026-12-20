@@ -73,10 +73,14 @@ export function openSignaturePad(existing = '') {
     canvas.addEventListener('pointercancel', end);
 
     function close(value) {
+      window.removeEventListener('hashchange', onNavigate);
       overlay.remove();
       document.body.classList.remove('no-scroll');
       resolve(value);
     }
+    // Leaving the report (e.g. Android back button) cancels the signature instead of leaving the pad on screen.
+    function onNavigate() { close(null); }
+    window.addEventListener('hashchange', onNavigate);
 
     overlay.addEventListener('click', (e) => {
       const a = e.target.dataset && e.target.dataset.a;
