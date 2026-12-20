@@ -1,0 +1,195 @@
+// Single source of truth for the paper form
+// "REPORT FLIGHTS TESTS | EN 926-2:2013+A1:2021" (Air Turquoise, Rev 17 | 14.03.2024).
+// The UI, the PDF and the JSON export are all generated from this file.
+// When the paper form changes, update it here and bump FORM.revision.
+//
+// Test IDs are stable keys used in the JSON export (and a later P-test import):
+// never rename an existing ID, only add new ones.
+
+export const SCHEMA_VERSION = 1;
+
+export const FORM = {
+  standard: 'EN 926-2:2013+A1:2021',
+  title: 'REPORT FLIGHTS TESTS',
+  revision: 'Rev 17 | 14.03.2024',
+  lab: {
+    name: 'AIR TURQUOISE SA | PARA-TEST.COM',
+    address: 'Route du Pré-au-Comte 8 | CH-1844 Villeneuve',
+    tagline: 'Test laboratory for paragliders, paraglider harnesses and paraglider emergency parachutes',
+  },
+};
+
+// Possible values of the "Result" box, from best to worst. NA is ignored for the final result.
+export const RESULTS = ['A', 'B', 'C', 'D', 'F', 'NA'];
+export const GRADE_ORDER = ['A', 'B', 'C', 'D', 'F'];
+export const resultLabel = (r) => (r === 'NA' ? 'N/A' : r || '');
+
+// Option helper: o('value', 'Label shown')
+const o = (v, l) => ({ v, l });
+
+// Reusable criteria groups.
+// type 'single' = one choice at most (tap again to clear), 'multi' = any number.
+// sep = separator printed between options in the PDF; prefix = text printed before the group.
+const RDA35 = { id: 'obs', type: 'multi', sep: ' | ', options: [o('rocking', 'Rocking'), o('dive', 'Dive'), o('action', 'Action'), o('3_5_sec', '3-5 sec')] };
+const ASYM = [
+  { id: 'course', type: 'single', sep: ' / ', options: [o('lt90', '<90°'), o('90_180', '90°-180°'), o('gt180', '>180°')] },
+  { id: 'dive', type: 'single', sep: ' / ', prefix: ' # ', options: [o('lt15', '<15°'), o('15_45', '15°-45°'), o('gt45', '>45°')] },
+  { id: 'obs', type: 'multi', sep: ' | ', prefix: ' | ', options: [o('action', 'Action'), o('opp_col', 'Opp col')] },
+];
+const BIG_EARS = [
+  { id: 'type', type: 'single', sep: ' / ', options: [o('dedicated', 'Dedicated'), o('classic', 'Classic')] },
+  { id: 'obs', type: 'multi', sep: ' | ', prefix: '   ', options: [o('stability', 'Stability'), o('action', 'Action'), o('3_5_sec', '3-5 sec')] },
+];
+
+// twice: true => marked "*" (Executed twice) on the paper form.
+// fields: numeric inputs written on the form. groups: criteria to circle.
+export const TESTS = [
+  { id: 't01_inflation', no: '1', label: 'Inflation/take-off', twice: true,
+    groups: [{ id: 'behaviour', type: 'single', sep: ' / ', options: [o('smooth_easy', 'smooth-easy'), o('need_pilot_action', 'need pilot action'), o('overshoots', 'overshoots')] }] },
+  { id: 't02_landing', no: '2', label: 'Landing' },
+  { id: 't03_speeds', no: '3', label: 'Speeds in straight flight',
+    fields: [
+      { id: 'v_min', label: 'Min', unit: 'km/h' },
+      { id: 'v_trim', label: 'Trim', unit: 'km/h' },
+      { id: 'v_max', label: 'Max', unit: 'km/h' },
+    ],
+    groups: [{ id: 'range', type: 'single', sep: ' / ', options: [o('lt25', '<25'), o('25_30', '25-30'), o('gt30', '>30 km/h')] }] },
+  { id: 't04_control_movement', no: '4', label: 'Control movement',
+    fields: [{ id: 'travel_cm', label: 'Travel', unit: 'cm' }] },
+  { id: 't05_pitch_exit_acc', no: '5', label: 'Pitch stability exiting accelerated flight' },
+  { id: 't06_pitch_control_acc', no: '6', label: 'Pitch stability operating control during accelerated flight' },
+  { id: 't07_roll_stability', no: '7', label: 'Roll stability and damping' },
+  { id: 't08_gentle_spirals', no: '8', label: 'Stability in gentle spirals' },
+  { id: 't09_spiral_dive', no: '9', label: 'Behaviour exiting a fully developed spiral dive',
+    groups: [
+      { id: 'reaction', type: 'multi', sep: '', options: [o('no_immediate_reaction', 'No immed. react.')] },
+      { id: 'turns', type: 'single', sep: ' / ', prefix: ' | ', options: [o('lt720', '<720°'), o('720_1080', '720°-1080°'), o('1080_1440', '1080°-1440°')] },
+    ] },
+  { id: 't10_unacc_collapse', no: '10', label: 'Unaccelerated collapse', sub: '(approximately 30% chord)', twice: true, groups: [RDA35] },
+  { id: 't10_sym_front', no: '10', label: 'Sym. front collapse at least 50%', twice: true, groups: [RDA35] },
+  { id: 't10_sym_front_acc', no: '10', label: 'Sym. front collapse with acc. at least 50%', twice: true, groups: [RDA35] },
+  { id: 't11_deep_stall', no: '11', label: 'Exiting deep stall (with brake)',
+    groups: [{ id: 'obs', type: 'multi', sep: ' | ', options: [o('dive', 'Dive'), o('action', 'Action'), o('3_5_sec', '3-5 sec')] }] },
+  { id: 't12_high_aoa', no: '12', label: 'High angle of attack recovery (B-Stall slow)' },
+  { id: 't13_full_stall', no: '13', label: 'Recovery from a developed Full Stall', twice: true,
+    groups: [{ id: 'obs', type: 'multi', sep: ' | ', options: [o('rocking', 'Rocking'), o('dive', 'Dive')] }] },
+  { id: 't14_small_asym', no: '14', label: 'Small asymmetric collapse', twice: true, groups: ASYM },
+  { id: 't14_small_asym_acc', no: '14', label: 'Small asymmetric collapse acc.', twice: true, groups: ASYM },
+  { id: 't14_large_asym', no: '14', label: 'Large asymmetric collapse', twice: true, groups: ASYM },
+  { id: 't14_large_asym_acc', no: '14', label: 'Large asymmetric collapse acc.', twice: true, groups: ASYM },
+  { id: 't15_directional_asym', no: '15', label: 'Directional control with a maintained asy collapse', sub: '(50%)' },
+  { id: 't16_trim_spin', no: '16', label: 'Trim speed spin tendency' },
+  { id: 't17_low_speed_spin', no: '17', label: 'Low speed spin tendency' },
+  { id: 't18_spin_recovery', no: '18', label: 'Recovery from a developed spin', twice: true,
+    groups: [{ id: 'rotation', type: 'single', sep: ' / ', options: [o('lt90', '<90°'), o('90_180', '90°-180°'), o('180_360', '180°-360°')] }] },
+  { id: 't19_b_line_stall', no: '19', label: 'B-line stall (fast)' },
+  { id: 't20_big_ears', no: '20', label: 'Big ears', groups: BIG_EARS },
+  { id: 't21_big_ears_acc', no: '21', label: 'Big ears acc. flight', groups: BIG_EARS },
+  { id: 't22_alt_directional', no: '22', label: 'Alternative means of directional control' },
+  { id: 't23_other_procedure', no: '23', label: 'Any other flight procedure and/or configuration described in the user manual',
+    other: true, // has a Yes/No answer and an "If yes, describe" text (stored in note)
+    groups: [{ id: 'answer', type: 'single', sep: '  ', options: [o('yes', 'Yes'), o('no', 'No')] }] },
+];
+
+// Header fields (top of the sheet).
+export const HEADER_FIELDS = [
+  { id: 'place', label: 'Place' },
+  { id: 'date', label: 'Date', type: 'date' },
+  { id: 'pilot', label: 'Pilot' },
+  { id: 'gliderManufacturer', label: 'Glider manufacturer' },
+  { id: 'gliderModel', label: 'Glider model' },
+  { id: 'gliderSize', label: 'Size' },
+  { id: 'harness', label: 'Harness' },
+  { id: 'totalWeight', label: 'Total weight in flight', unit: 'kg', inputmode: 'decimal' },
+  { id: 'trimmers', label: 'Trimmers' },
+  { id: 'distKara', label: 'Dist btwn kara', unit: 'cm', inputmode: 'decimal' },
+  { id: 'distSeat', label: 'Dist btwn seat', unit: 'cm', inputmode: 'decimal' },
+];
+
+export const SPEED_SYSTEM = [o('cross', 'cross'), o('middle', 'middle'), o('touch', 'touch'), o('limiter', 'limiter')];
+
+// Blank report.
+export function newReport(defaults = {}) {
+  const now = new Date().toISOString();
+  return {
+    id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)),
+    schemaVersion: SCHEMA_VERSION,
+    standard: FORM.standard,
+    formRevision: FORM.revision,
+    createdAt: now,
+    updatedAt: now,
+    header: {
+      place: defaults.place || '',
+      date: new Date().toISOString().slice(0, 10),
+      pilot: defaults.pilot || '',
+      gliderManufacturer: '', gliderModel: '', gliderSize: '',
+      harness: '', totalWeight: '', weightConfig: '', // 'min' | 'max'
+      trimmers: '', distKara: '', distSeat: '',
+    },
+    tests: Object.fromEntries(TESTS.map((t) => [t.id, emptyTest()])),
+    footer: {
+      comments: '',
+      foldingLine: '', // 'yes' | 'no'
+      crossLine: '',
+      speedSystem: '', // cross | middle | touch | limiter
+      manufacturerReq: '', // 'P' | 'F'
+      finalResult: '', // '' = use the suggested result
+      inspectorName: defaults.inspectorName || defaults.pilot || '',
+      signature: '', // PNG data URL
+    },
+  };
+}
+
+export function emptyTest() {
+  return { result: '', flight: '', criteria: {}, values: {}, note: '' };
+}
+
+// Make sure an imported or older report has every key the current form expects.
+export function normalizeReport(r) {
+  const base = newReport();
+  const out = { ...base, ...r };
+  out.header = { ...base.header, ...(r.header || {}) };
+  out.footer = { ...base.footer, ...(r.footer || {}) };
+  out.tests = { ...(r.tests || {}) };
+  for (const t of TESTS) out.tests[t.id] = { ...emptyTest(), ...(out.tests[t.id] || {}) };
+  return out;
+}
+
+export function isRowDone(test, data) {
+  if (!data) return false;
+  if (test.other) return !!(data.criteria && data.criteria.answer) || !!data.result;
+  return !!data.result;
+}
+
+export function progress(report) {
+  const done = TESTS.filter((t) => isRowDone(t, report.tests[t.id])).length;
+  return { done, total: TESTS.length };
+}
+
+// Worst grade among all rows (N/A and empty ignored).
+export function suggestedFinalResult(report) {
+  let worst = -1;
+  for (const t of TESTS) {
+    const i = GRADE_ORDER.indexOf(report.tests[t.id]?.result);
+    if (i > worst) worst = i;
+  }
+  return worst >= 0 ? GRADE_ORDER[worst] : '';
+}
+
+export function finalResult(report) {
+  return report.footer.finalResult || suggestedFinalResult(report);
+}
+
+export function reportTitle(report) {
+  const h = report.header;
+  const glider = [h.gliderManufacturer, h.gliderModel, h.gliderSize].filter(Boolean).join(' ');
+  return glider || 'Untitled glider';
+}
+
+export function fileBaseName(report) {
+  const h = report.header;
+  const parts = ['EN926-2', h.gliderManufacturer, h.gliderModel, h.gliderSize, h.weightConfig, h.totalWeight && h.totalWeight + 'kg', h.date]
+    .filter(Boolean)
+    .map((s) => String(s).trim().replace(/[^\w.-]+/g, '-'));
+  return parts.join('_');
+}
