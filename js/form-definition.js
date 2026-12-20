@@ -42,6 +42,7 @@ const BIG_EARS = [
 ];
 
 // twice: true => marked "*" (Executed twice) on the paper form.
+// The EN 926-2 reference opens section `no`; refSub = which sub-test of that section to open (sections 10 and 14).
 // fields: numeric inputs written on the form. groups: criteria to circle.
 const SOLO_TESTS = [
   { id: 't01_inflation', no: '1', label: 'Inflation/take-off', twice: true,
@@ -65,18 +66,18 @@ const SOLO_TESTS = [
       { id: 'reaction', type: 'multi', sep: '', options: [o('no_immediate_reaction', 'No immed. react.')] },
       { id: 'turns', type: 'single', sep: ' / ', prefix: ' | ', options: [o('lt720', '<720°'), o('720_1080', '720°-1080°'), o('1080_1440', '1080°-1440°')] },
     ] },
-  { id: 't10_unacc_collapse', no: '10', label: 'Unaccelerated collapse', sub: '(approximately 30% chord)', twice: true, groups: [RDA35] },
-  { id: 't10_sym_front', no: '10', label: 'Sym. front collapse at least 50%', twice: true, groups: [RDA35] },
-  { id: 't10_sym_front_acc', no: '10', label: 'Sym. front collapse with acc. at least 50%', twice: true, groups: [RDA35] },
+  { id: 't10_unacc_collapse', no: '10', refSub: 0, label: 'Unaccelerated collapse', sub: '(approximately 30% chord)', twice: true, groups: [RDA35] },
+  { id: 't10_sym_front', no: '10', refSub: 1, label: 'Sym. front collapse at least 50%', twice: true, groups: [RDA35] },
+  { id: 't10_sym_front_acc', no: '10', refSub: 2, label: 'Sym. front collapse with acc. at least 50%', twice: true, groups: [RDA35] },
   { id: 't11_deep_stall', no: '11', label: 'Exiting deep stall (with brake)',
     groups: [{ id: 'obs', type: 'multi', sep: ' | ', options: [o('dive', 'Dive'), o('action', 'Action'), o('3_5_sec', '3-5 sec')] }] },
   { id: 't12_high_aoa', no: '12', label: 'High angle of attack recovery (B-Stall slow)' },
   { id: 't13_full_stall', no: '13', label: 'Recovery from a developed Full Stall', twice: true,
     groups: [{ id: 'obs', type: 'multi', sep: ' | ', options: [o('rocking', 'Rocking'), o('dive', 'Dive')] }] },
-  { id: 't14_small_asym', no: '14', label: 'Small asymmetric collapse', twice: true, groups: ASYM },
-  { id: 't14_small_asym_acc', no: '14', label: 'Small asymmetric collapse acc.', twice: true, groups: ASYM },
-  { id: 't14_large_asym', no: '14', label: 'Large asymmetric collapse', twice: true, groups: ASYM },
-  { id: 't14_large_asym_acc', no: '14', label: 'Large asymmetric collapse acc.', twice: true, groups: ASYM },
+  { id: 't14_small_asym', no: '14', refSub: 0, label: 'Small asymmetric collapse', twice: true, groups: ASYM },
+  { id: 't14_small_asym_acc', no: '14', refSub: 0, label: 'Small asymmetric collapse acc.', twice: true, groups: ASYM },
+  { id: 't14_large_asym', no: '14', refSub: 1, label: 'Large asymmetric collapse', twice: true, groups: ASYM },
+  { id: 't14_large_asym_acc', no: '14', refSub: 1, label: 'Large asymmetric collapse acc.', twice: true, groups: ASYM },
   { id: 't15_directional_asym', no: '15', label: 'Directional control with a maintained asy collapse', sub: '(50%)' },
   { id: 't16_trim_spin', no: '16', label: 'Trim speed spin tendency' },
   { id: 't17_low_speed_spin', no: '17', label: 'Low speed spin tendency' },

@@ -6,8 +6,9 @@ import {
 import { db, requestPersistence } from './db.js';
 import { buildPdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
+import { openReference, refreshReference } from './reference.js';
 
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.2.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
@@ -280,7 +281,7 @@ function renderForm() {
         <label class="field wide"><span>Comments of test pilot</span>
           <textarea rows="3" data-path="footer.comments">${esc(f.comments)}</textarea></label>
         <div class="grid">
-          <div class="field"><span>Folding line used</span>${seg('footer.foldingLine', [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }], f.foldingLine)}</div>
+          <div class="field"><span>Folding line used <button type="button" class="ref-info" data-ref-section="24" aria-label="EN 926-2: folding lines">ⓘ</button></span>${seg('footer.foldingLine', [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }], f.foldingLine)}</div>
           <div class="field"><span>Cross line used</span>${seg('footer.crossLine', [{ v: 'yes', l: 'Yes' }, { v: 'no', l: 'No' }], f.crossLine)}</div>
           ${form.speedSystem ? `<div class="field wide"><span>Speed system configuration in flight</span>${seg('footer.speedSystem', SPEED_SYSTEM, f.speedSystem)}</div>` : ''}
           <div class="field wide"><span>Result of manufacturer requirements</span>${seg('footer.manufacturerReq', [{ v: 'P', l: 'P – Passed' }, { v: 'F', l: 'F – Failed' }], f.manufacturerReq)}</div>
@@ -365,6 +366,7 @@ function rowHtml(t) {
         <span class="row-label">${esc(t.label)}${t.sub ? ` <small>${esc(t.sub)}</small>` : ''}</span>
         ${t.at170 ? '<span class="badge kg170" title="Test at 170 kg">170 kg</span>' : ''}
         ${t.twice ? '<span class="twice" title="Executed twice">*</span>' : ''}
+        <button type="button" class="ref-btn" data-ref-section="${esc(t.no)}" ${t.refSub !== undefined ? `data-ref-sub="${t.refSub}"` : ''} aria-label="EN 926-2 description of test ${esc(t.no)}">EN 926-2</button>
       </div>
       ${fields ? `<div class="fields">${fields}</div>` : ''}
       ${groups}
@@ -417,6 +419,11 @@ $app.addEventListener('click', (e) => {
   if (!current) return;
   const btn = e.target.closest('button');
   if (!btn) return;
+  if (btn.dataset.refSection) { // EN 926-2 reference for this test
+    e.preventDefault();
+    openReference(btn.dataset.refSection, btn.dataset.refSub !== undefined ? Number(btn.dataset.refSub) : null);
+    return;
+  }
   if (btn.dataset.set) {
     const path = btn.dataset.set;
     const val = getPath(current, path) === btn.dataset.val ? '' : btn.dataset.val;
@@ -504,3 +511,8 @@ if ('serviceWorker' in navigator) {
 }
 
 route();
+
+// Download / refresh the EN 926-2 reference in the background (kept on the phone for offline use).
+const refreshRef = () => refreshReference().catch(() => {});
+refreshRef();
+window.addEventListener('online', refreshRef);

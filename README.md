@@ -30,6 +30,16 @@ From then on, open it from the home screen icon. It works without network.
    - **Solo:** Min ↔ Max switched, total weight left empty.
    - **Tandem:** same weight and Min/Mid/Max, trimmers switched Close ↔ Open (e.g. "Min closed" → "Min open").
 6. **Import** (on the report list) loads a JSON file back, for a restore or to move a report to another phone.
+7. **EN 926-2** (button on each test row) shows that manoeuvre's procedure and classification tables. For sub-tests (10 Test 1/2/3, 14 small/large), the right part is opened. The ⓘ next to "Folding line used" opens section 24.
+
+## EN 926-2 reference
+
+The manoeuvre descriptions come from the helper page https://fredvol.bitbucket.io/Misc/en926_2/index.html ("EN 926-2:2013 [English]"). That page is not the official standard.
+
+- **The text is not part of this app or repository.** Each phone downloads the page itself, keeps a cleaned copy in its own storage, and so works offline afterwards. Only text and tables are kept; scripts, styles and links are removed.
+- When online, the copy is refreshed at most once a day (or with **Refresh** in the sheet). If the page can't be reached or its layout changes, the phone keeps its last copy.
+- The phone must be online once before the first use. Until then, the sheet shows "Try again".
+- Rows link to sections by test number (`no` in `js/form-definition.js`), and `refSub` selects the sub-test. The downloading and display code is in `js/reference.js`.
 
 ## Tandem sheet
 
@@ -49,6 +59,7 @@ The tandem form differs from the solo one:
 | `js/pdf.js` | PDF layout (A4, like the paper sheet) |
 | `js/db.js` | Storage on the phone (IndexedDB) |
 | `js/signature.js` | Finger signature |
+| `js/reference.js` | EN 926-2 reference sheet (download, offline copy, viewer) |
 | `sw.js` | Offline cache. **Change `CACHE_VERSION` on every release.** |
 | `vendor/jspdf.umd.min.js` | jsPDF 2.5.2 (MIT), stored in the project so it works offline |
 

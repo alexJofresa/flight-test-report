@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // IMPORTANT: change CACHE_VERSION on every deployment so phones pick up the new version.
-const CACHE_VERSION = 'ftr-v1.1.1';
+const CACHE_VERSION = 'ftr-v1.2.0';
 
 const ASSETS = [
   './',
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/db.js',
   './js/pdf.js',
   './js/signature.js',
+  './js/reference.js',
   './vendor/jspdf.umd.min.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
