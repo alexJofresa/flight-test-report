@@ -1,5 +1,6 @@
 // Builds an A4 PDF that mirrors the paper sheet, using jsPDF (vendor/jspdf.umd.min.js, global window.jspdf).
 import { FORM, getForm, SPEED_SYSTEM, resultLabel, finalResult, weightLabel } from './form-definition.js';
+import { PDF_IMAGES } from './pdf-images.js';
 
 const INK = [26, 63, 176]; // "pen" blue for everything the pilot filled in
 const BLACK = [20, 20, 20];
@@ -7,6 +8,8 @@ const GREY = [120, 120, 120];
 const LIGHT = [215, 215, 215];
 const BRAND = [31, 111, 168];
 const ACCENT = [138, 165, 22];
+const STAMP_INK = [28, 28, 30];
+const STAMP_ANGLE = 12; // degrees, clockwise (text runs down to the right, like a hand-pressed stamp)
 
 const M = 12; // left margin
 const R = 198; // right edge
@@ -83,7 +86,18 @@ export function buildPdf(report) {
     }
   }
 
+  // Draws an embedded image fitted into a w x h box (keeps aspect ratio), aligned as asked.
+  function image(img, x, y, w, hgt, alignX = 'left', alignY = 'top') {
+    const s = Math.min(w / img.w, hgt / img.h);
+    const iw = img.w * s, ih = img.h * s;
+    const ix = alignX === 'right' ? x + w - iw : alignX === 'center' ? x + (w - iw) / 2 : x;
+    const iy = alignY === 'bottom' ? y + hgt - ih : alignY === 'middle' ? y + (hgt - ih) / 2 : y;
+    try { doc.addImage(img.src, 'PNG', ix, iy, iw, ih, undefined, 'FAST'); } catch { /* skip a bad image */ }
+    return { x: ix, y: iy, w: iw, h: ih };
+  }
+
   // ---------- Letterhead ----------
+  image(PDF_IMAGES.logoBig, R - 46, 7, 46, 18, 'right', 'top');
   font('bold', 13); color(BRAND); text(FORM.lab.name, M, 15);
   font('normal', 8); text(FORM.lab.address, M, 19.5);
   font('normal', 7.5); color(GREY); text(FORM.lab.tagline, M, 23.5);
@@ -237,12 +251,15 @@ export function buildPdf(report) {
   if (form.speedSystem) {
     y += 8;
     label('Speed system configuration in flight:', 20, y, 'bold', 9.5);
+    // as on the paper: pulley drawing, then the box, label under the box
     SPEED_SYSTEM.forEach((so, i) => {
-      const bx = 100 + i * 25;
-      checkbox(bx + 2, y, f.speedSystem === so.v, 4);
-      font('normal', 7.5); color(BLACK); text(so.l, bx + 4, y + 3.8, { align: 'center' });
+      const sx = 86 + i * 28;
+      const pic = PDF_IMAGES.pulley[so.v];
+      if (pic) image(pic, sx, y - 5.8, 12.5, 8.2, 'right', 'middle');
+      checkbox(sx + 13.5, y, f.speedSystem === so.v, 4);
+      font('normal', 7.5); color(BLACK); text(so.pdf || so.l, sx + 15.5, y + 4.6, { align: 'center' });
     });
-    y += 10;
+    y += 11.5;
   } else {
     y += 9;
   }
@@ -263,11 +280,33 @@ export function buildPdf(report) {
       doc.addImage(f.signature, 'PNG', 56, y - 6, props.width * s, props.height * s);
     } catch { /* bad image: skip */ }
   }
-  if (f.inspectorName) {
-    label('Inspector', 118, y + 1, 'bold', 10);
-    font('bold', 10); color(BLACK); text(f.inspectorName, 118, y + 5.5);
-  }
+  if (f.inspectorName) drawStamp(f.inspectorName, 112, y - 9.5);
   font('normal', 8); color(BLACK); text('* Executed twice', R, y, { align: 'right' });
+
+  // Inspector stamp: black logo + "Inspector" + name, tilted like a rubber stamp (see img/logo-stamp.png).
+  function drawStamp(name, ox, oy) {
+    const a = STAMP_ANGLE * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
+    // local (u along the tilted text line, v perpendicular, downwards) -> page
+    const P = (u, v) => [ox + u * ca - v * sa, oy + u * sa + v * ca];
+    const hasG = typeof doc.GState === 'function';
+    if (hasG) doc.setGState(new doc.GState({ opacity: 0.88 }));
+    // logo (already rotated in the image) centred on the local point (5, 5)
+    const L = PDF_IMAGES.logoStamp, lw = 11.5, lh = lw * L.h / L.w;
+    const [lx, ly] = P(5, 5);
+    try { doc.addImage(L.src, 'PNG', lx - lw / 2, ly - lh / 2, lw, lh, undefined, 'FAST'); } catch { /* skip */ }
+    doc.setTextColor(...STAMP_INK);
+    // "Inspector" to the right of the logo, the name under it (keep long names inside ~36 mm)
+    let ns = 12.5; font('bold', ns);
+    while (ns > 8 && doc.getTextWidth(name) > 36) { ns -= 0.5; doc.setFontSize(ns); }
+    font('bold', 14);
+    const [ix, iy] = P(12.4, 6.4);
+    doc.text('Inspector', ix, iy, { angle: -STAMP_ANGLE });
+    font('bold', ns);
+    const [nx, ny] = P(9.2, 13.4);
+    doc.text(name, nx, ny, { angle: -STAMP_ANGLE });
+    if (hasG) doc.setGState(new doc.GState({ opacity: 1 }));
+    color(BLACK);
+  }
 
   // ---------- Page 2: notes / long comments ----------
   const notes = form.tests.filter((t) => !t.other && (report.tests[t.id]?.note || '').trim());
@@ -301,8 +340,8 @@ export function buildPdf(report) {
     doc.line(M, 286, R, 286);
     font('normal', 7); color(GREY);
     text(form.revision, M, 290);
-    text(`Page ${p}/${pages}`, 105, 290, { align: 'center' });
-    text('Digital report · ' + new Date().toLocaleString('en-GB'), R, 290, { align: 'right' });
+    text(`Page ${p}/${pages}  ·  digital report ${new Date().toLocaleString('en-GB')}`, 105, 290, { align: 'center' });
+    text(form.iso, R, 290, { align: 'right' });
   }
   doc.setPage(1);
   return doc;

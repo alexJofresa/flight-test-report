@@ -50,6 +50,15 @@ The tandem form differs from the solo one:
 - **170 kg tag** on rows 13 full stall, 14 large asymmetric collapse, 15 directional control, 18 spin and 19 B-line stall. It is shown in the app and as a blue cell in the PDF. These rows are filled in like any other row.
 - **Header:** weight config is Min / Mid / Max, trimmers are Close / Open, plus type of spreaders (N/A / Soft / Rigid) and spreader length (rigid only).
 
+## PDF look and images
+
+- The PDF footer shows the form's ISO code at the bottom right: `ISO | 91.10` (solo) and `ISO | 91.11` (tandem). It is set by `iso` in `FORMS` in `js/form-definition.js`.
+- The images are in `img/`:
+  - `logo-big.png`: the green letterhead logo, top right.
+  - `logo-stamp.png`: the black logo of the inspector stamp, pre-rotated 12°.
+  - `pulley-*.png`: the speed-system drawings, shown in the app buttons and in the PDF. They were redrawn from a faint scan, so a cleaner original can replace them with the same file name.
+- The PDF can't load files while it is built, so the images are also embedded in `js/pdf-images.js`. After changing any file in `img/`, regenerate it with `python tools/embed-images.py`, then release as usual.
+
 ## Files
 
 | Path | Purpose |
@@ -57,6 +66,8 @@ The tandem form differs from the solo one:
 | `js/form-definition.js` | **The forms** (`FORMS.solo`, `FORMS.tandem`): tests, labels, criteria, `*` and 170 kg markers, header fields, revisions. Edit only this file when a paper form changes. |
 | `js/app.js` | Screens (report list, form), autosave, import/export |
 | `js/pdf.js` | PDF layout (A4, like the paper sheet) |
+| `js/pdf-images.js` | Images for the PDF, generated from `img/` by `tools/embed-images.py` |
+| `img/` | Logos and pulley drawings |
 | `js/db.js` | Storage on the phone (IndexedDB) |
 | `js/signature.js` | Finger signature |
 | `js/reference.js` | EN 926-2 reference sheet (download, offline copy, viewer) |

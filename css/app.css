@@ -90,6 +90,9 @@ input:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0
   border: 1px solid var(--line); background: #fff; color: var(--text); border-radius: 8px; padding: .4rem .35rem; cursor: pointer;
 }
 .seg button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.seg button.has-img { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .35rem .3rem; flex-basis: 0; flex-grow: 1; }
+.seg button.has-img img { height: 34px; width: auto; max-width: 100%; pointer-events: none; }
+.seg button.has-img.on img { background: #fff; border-radius: 4px; }
 .seg.grades button.auto { border: 2px dashed var(--brand); color: var(--brand); }
 
 /* ---------- solo / tandem ---------- */

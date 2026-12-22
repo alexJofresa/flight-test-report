@@ -137,16 +137,18 @@ const TANDEM_HEAD = [
   { id: 'spreaderLength', label: 'Length of spreaders (rigid only)', unit: 'cm', inputmode: 'decimal', wide: true, showIf: { field: 'spreaderType', value: 'rigid' } },
 ];
 
-export const SPEED_SYSTEM = [o('cross', 'cross'), o('middle', 'middle'), o('touch', 'touch'), o('limiter', 'limiter')];
+// Speed system pulley positions (solo only). img = drawing shown in the app; pdf = label as printed on the paper form.
+const sp = (v, l, pdf) => ({ v, l, pdf: pdf || l, img: `img/pulley-${v}.png` });
+export const SPEED_SYSTEM = [sp('cross', 'cross'), sp('middle', 'middle'), sp('touch', 'touch'), sp('limiter', 'limiter', 'limitor')];
 
 // ---------- The two forms ----------
 export const FORMS = {
   solo: {
-    id: 'solo', name: 'Solo', title: 'REPORT FLIGHTS TESTS', revision: 'Rev 17 | 14.03.2024',
+    id: 'solo', name: 'Solo', title: 'REPORT FLIGHTS TESTS', revision: 'Rev 17 | 14.03.2024', iso: 'ISO | 91.10',
     tests: SOLO_TESTS, headerFields: SOLO_HEAD, speedSystem: true, filePrefix: 'EN926-2',
   },
   tandem: {
-    id: 'tandem', name: 'Tandem', title: 'REPORT FLIGHT TEST | TANDEM', revision: 'Rev 17 | 23.05.2024',
+    id: 'tandem', name: 'Tandem', title: 'REPORT FLIGHT TEST | TANDEM', revision: 'Rev 17 | 23.05.2024', iso: 'ISO | 91.11',
     tests: TANDEM_TESTS, headerFields: TANDEM_HEAD, speedSystem: false, filePrefix: 'EN926-2-Tandem',
   },
 };

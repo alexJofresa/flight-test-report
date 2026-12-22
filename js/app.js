@@ -8,7 +8,7 @@ import { buildPdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 import { openReference, refreshReference } from './reference.js';
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
@@ -248,7 +248,8 @@ function seg(path, options, value, cls = '') {
   return `<div class="seg ${cls}">${options.map((o) => {
     const v = typeof o === 'string' ? o : o.v;
     const l = typeof o === 'string' ? o : o.l;
-    return `<button type="button" class="${value === v ? 'on' : ''}" data-set="${path}" data-val="${esc(v)}">${esc(l)}</button>`;
+    const img = typeof o === 'object' && o.img ? `<img src="${esc(o.img)}" alt="" draggable="false">` : '';
+    return `<button type="button" class="${value === v ? 'on' : ''}${img ? ' has-img' : ''}" data-set="${path}" data-val="${esc(v)}">${img}${esc(l)}</button>`;
   }).join('')}</div>`;
 }
 
