@@ -145,11 +145,11 @@ export const SPEED_SYSTEM = [sp('cross', 'cross'), sp('middle', 'middle'), sp('t
 export const FORMS = {
   solo: {
     id: 'solo', name: 'Solo', title: 'REPORT FLIGHTS TESTS', revision: 'Rev 17 | 14.03.2024', iso: 'ISO | 91.10',
-    tests: SOLO_TESTS, headerFields: SOLO_HEAD, speedSystem: true, filePrefix: 'EN926-2',
+    tests: SOLO_TESTS, headerFields: SOLO_HEAD, speedSystem: true,
   },
   tandem: {
     id: 'tandem', name: 'Tandem', title: 'REPORT FLIGHT TEST | TANDEM', revision: 'Rev 17 | 23.05.2024', iso: 'ISO | 91.11',
-    tests: TANDEM_TESTS, headerFields: TANDEM_HEAD, speedSystem: false, filePrefix: 'EN926-2-Tandem',
+    tests: TANDEM_TESTS, headerFields: TANDEM_HEAD, speedSystem: false,
   },
 };
 
@@ -244,11 +244,13 @@ export function reportTitle(report) {
   return glider || 'Untitled glider';
 }
 
+// Export file name: date_manufacturer_model_size_weightConfig[_trimmers if tandem], e.g.
+// 2026-12-15_Advance_Bi-Beta-7_39-m2_mid_close. Empty fields are left out.
 export function fileBaseName(report) {
   const h = report.header;
   const form = getForm(report);
   const trim = form.id === 'tandem' ? h.trimmers : '';
-  const parts = [form.filePrefix, h.gliderManufacturer, h.gliderModel, h.gliderSize, h.weightConfig, trim, h.totalWeight && h.totalWeight + 'kg', h.date]
+  const parts = [h.date, h.gliderManufacturer, h.gliderModel, h.gliderSize, h.weightConfig, trim]
     .filter(Boolean)
     .map((s) => String(s).normalize('NFKD').replace(/[̀-ͯ]/g, '').trim().replace(/[^\w.-]+/g, '-')); // "39 m²" -> "39-m2", "é" -> "e"
   return parts.join('_');
