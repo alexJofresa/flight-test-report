@@ -7,7 +7,7 @@
 // Test IDs are stable keys used in the JSON export (and a later P-test import):
 // never rename an existing ID, only add new ones. Solo and tandem share the same IDs.
 
-import { FOLDING_LINES, enParams } from './grading.js';
+import { FOLDING_LINES, enParams, paperCriteria } from './grading.js';
 
 // 2: adds gliderType (solo/tandem), spreaderType, spreaderLength. Version 1 files load as solo.
 // 3: adds per test `en` (EN 926-2 answers, see grading.js) and `resultManual`.
@@ -184,7 +184,11 @@ export function newReport(type = 'solo', defaults = {}) {
       spreaderType: '', // tandem only: na | soft | rigid
       spreaderLength: '', // tandem only, cm (rigid spreaders)
     },
-    tests: Object.fromEntries(form.tests.map((t) => [t.id, emptyTest()])),
+    tests: Object.fromEntries(form.tests.map((t) => {
+      const row = emptyTest();
+      row.criteria = paperCriteria(t.id, row); // default circles (row 23: No)
+      return [t.id, row];
+    })),
     footer: {
       comments: '',
       foldingLine: '', // 'yes' | 'no'
@@ -222,6 +226,7 @@ export function normalizeReport(r) {
     // Answers that live elsewhere (paper criteria, computed) may come back from an export: drop them.
     for (const p of enParams(t.id)) if (p.from || p.calc) delete row.en[p.id];
     delete row.enGrades; delete row.autoResult; // derived, written by the export only
+    row.criteria = paperCriteria(t.id, row, out.header); // paper circles follow the answers
     out.tests[t.id] = row;
   }
   return out;

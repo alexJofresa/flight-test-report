@@ -99,14 +99,17 @@ Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main
 
 Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), and each answer shows its class.
 - **Result:** the row's result is the **worst** answer and is filled in automatically. Tap another letter to set it by hand; tap that letter again to go back to automatic.
-- **Same tap as the paper circle:** where a paper circle *is* the EN parameter (take-off behaviour, spiral turns, spin rotation, minimum speed), it is one tap.
+- **Paper circles follow the answers (1.6.0-beta.2):** the paper chips are gone. Each row shows a read-only "PDF:" line with what the PDF will circle, worked out from the answers (`PAPER` in `js/grading.js`, listed under "PDF circles" in the rules view). For example: row 10 rocking back > 45° circles Rocking, a spontaneous recovery in 3–5 s circles 3-5 sec, a pilot-action recovery circles Action, a dive forward of 30° or more circles Dive. Row 14: a change of course of 180°–360° or > 360° circles >180°, and re-inflation C or worse circles Action. Row 23 is No until one of its questions is answered. Rows that have no answers yet (reports from before, or imported from the main app) keep the circles they have.
+- **Same tap as the paper circle:** take-off behaviour, spiral turns and spin rotation are answered once, in the EN block.
+- **Minimum speed** comes from the typed min speed and circles <25 / 25-30 / >30 without a tap. It is tapped only when no speed is typed.
+- **Row 10 change of course** is "Keeping course" by default.
 - **Computed:** sections 3 and 4 are worked out from the speeds, the control travel, and the total weight.
 - **Matrices:** sections 10 and 14 combine two answers through their table.
 - **Folding lines used** (§ 24) counts as D in the suggested final result.
 - **"Rest = A"** answers every open question of a row with its A option.
 - **Checking the tables:** "EN 926-2 grading rules used by the app" (link on the report list) shows every table the app uses.
 
-The PDF is unchanged.
+The PDF layout is unchanged; it circles what the answers give.
 
 ## Files
 

@@ -10,11 +10,11 @@ import { openSignaturePad } from './signature.js';
 import { openReference, refreshReference } from './reference.js';
 import { IS_BETA } from './env.js';
 import {
-  EN_STANDARD, GRADING_VERSION, EN_TESTS, enParams, evaluate, autoResult, enExport, restA,
+  EN_STANDARD, GRADING_VERSION, EN_TESTS, enParams, evaluate, autoResult, enExport, restA, paperGroups, paperCriteria, PAPER_TEXT, optionOf,
   TRAVEL_BANDS, TRAVEL_CLASS, FOLDING_LINES,
 } from './grading.js';
 
-export const APP_VERSION = '1.6.0-beta.1';
+export const APP_VERSION = '1.6.0-beta.2';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = IS_BETA ? 'ftr-beta.defaults' : 'ftr.defaults';
@@ -303,10 +303,10 @@ function renderRules() {
       if (par.calc === 'matrix') inner = matrix(par, params);
       else if (par.calc === 'travel') inner = travel();
       else if (par.calc) inner = `<p class="hint">${esc(CALC_TEXT[par.calc] || '')}</p><ul class="rules-opts">${par.options.map((o) => opt(o)).join('')}</ul>`;
-      else inner = `<ul class="rules-opts">${par.options.map((o) => opt(o, par.axis)).join('')}</ul>${par.fallback === 'min_speed' ? '<p class="hint">If not tapped: from the min speed typed on the row.</p>' : ''}`;
+      else inner = `<ul class="rules-opts">${par.options.map((o) => opt(o, par.axis)).join('')}</ul>${par.fallback === 'min_speed' ? '<p class="hint">From the min speed typed on the row; tap only when no speed is typed.</p>' : ''}${par.default ? `<p class="hint">Default: ${esc(optionOf(par, par.default).l)}.</p>` : ''}`;
       const tag = par.from ? ' <span class="badge">paper circle</span>' : par.axis ? ' <span class="badge">see table</span>' : '';
       return `<div class="rules-param"><div class="en-label">${esc(par.label)}${tag}</div>${inner}</div>`;
-    }).join('');
+    }).join('') + (PAPER_TEXT[t.id] ? `<div class="rules-param"><div class="en-label">PDF circles</div><ul class="rules-opts">${PAPER_TEXT[t.id].map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
     return `<section class="card rules-test">
       <div class="row-head"><span class="no">${esc(t.no)}</span><span class="row-label">${esc(t.label)}${t.sub ? ` <small>${esc(t.sub)}</small>` : ''}</span>
         ${tandemIds.has(t.id) ? '' : '<span class="badge">solo only</span>'}</div>
@@ -436,8 +436,9 @@ function rowHtml(t) {
   const fields = (t.fields || []).map((fd) => `
     <label class="mini"><span>${esc(fd.label)}${fd.unit ? ` (${esc(fd.unit)})` : ''}</span>
       <input type="text" inputmode="decimal" data-path="${p}.values.${fd.id}" value="${esc(d.values[fd.id])}"></label>`).join('');
-  const linked = new Set(enParams(t.id).filter((x) => x.from).map((x) => x.from));
-  const groups = (t.groups || []).filter((g) => !linked.has(g.id)).map((g) => `
+  // Paper circles that follow the EN 926-2 answers are shown read-only in the EN block (PDF line).
+  const derived = paperGroups(t.id);
+  const groups = (t.groups || []).filter((g) => !derived.has(g.id)).map((g) => `
     <div class="chips">${g.options.map((o) => {
       const val = d.criteria[g.id];
       const on = Array.isArray(val) ? val.includes(o.v) : val === o.v;
@@ -490,14 +491,28 @@ function enBlockInner(t, d) {
     }
     const chips = par.options.map((o) => {
       const on = r.value === o.v;
-      const attr = par.from ? `data-set="${p}.criteria.${par.from}"` : `data-en="${p}.en.${par.id}"`;
-      const computed = on && r.note ? ' computed' : '';
+      // Worked out from a typed value (§ 3 min speed): shown, not tappable.
+      const attr = r.note ? 'disabled' : par.from ? `data-set="${p}.criteria.${par.from}"` : `data-en="${p}.en.${par.id}"`;
+      const computed = r.note ? ' computed' : '';
       return `<button type="button" class="chip en-opt ${on ? 'on' : ''}${computed}" ${attr} data-val="${esc(o.v)}">${esc(o.l)}${par.axis ? '' : ' ' + gradeBadge(o.g)}</button>`;
     }).join('');
     return `<div class="en-param"><span class="en-label">${esc(par.label)}${r.note ? ` <em>(${esc(r.note)})</em>` : ''}</span><div class="chips">${chips}</div></div>`;
   }).join('');
   return `<div class="en-head"><span>EN 926-2 · ${answered}/${ev.filter((r) => r.kind !== 'axis').length}</span>
-      <button type="button" class="btn small" data-rest-a="${t.id}" title="Answer every open question with its A option">Rest = A</button></div>${lines}`;
+      <button type="button" class="btn small" data-rest-a="${t.id}" title="Answer every open question with its A option">Rest = A</button></div>${lines}${pdfLineHtml(t, d)}`;
+}
+
+// What the PDF will circle for this row (paper groups that follow the answers).
+function pdfLineHtml(t, d) {
+  const derived = paperGroups(t.id);
+  const gs = (t.groups || []).filter((g) => derived.has(g.id));
+  if (!gs.length) return '';
+  const crit = d.criteria || {};
+  const parts = gs.map((g) => {
+    const val = crit[g.id];
+    return g.options.filter((o) => (Array.isArray(val) ? val.includes(o.v) : val === o.v)).map((o) => o.l).join(' | ');
+  }).filter(Boolean);
+  return `<div class="pdf-line">PDF: ${parts.length ? `<b>${esc(parts.join(' · '))}</b>` : '<em>nothing circled</em>'}</div>`;
 }
 
 function autoLineHtml(d, auto) {
@@ -514,6 +529,7 @@ function refreshRow(id) {
   const t = getForm(current).tests.find((x) => x.id === id);
   if (!t) return;
   const d = current.tests[id];
+  d.criteria = paperCriteria(id, d, current.header);
   const auto = autoResult(id, d, current.header);
   if (!d.resultManual) d.result = auto;
   const row = $app.querySelector(`[data-test="${id}"]`);

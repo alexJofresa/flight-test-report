@@ -8,12 +8,15 @@
 //             circle and the EN answer are the same tap (e.g. take-off rising behaviour)
 //   axis      choice without its own class; a matrix parameter combines two axes (sections 10, 14)
 //   calc      worked out from other data (speeds, control travel + weight, matrices); read-only
+// A choice or axis may have a `default` answer, used until the pilot taps another one.
+//
+// The circles of the paper form (PDF) follow from the answers: see PAPER / paperCriteria below.
 //
 // Parameter and option ids are stable keys of the JSON export (future P-test transfer):
 // never rename one, only add.
 
 export const EN_STANDARD = 'EN 926-2:2013+A1:2021';
-export const GRADING_VERSION = 1;
+export const GRADING_VERSION = 2;
 const ORDER = ['A', 'B', 'C', 'D', 'F'];
 export const worst = (letters) => letters.filter(Boolean).reduce((w, g) => (ORDER.indexOf(g) > ORDER.indexOf(w) ? g : w), '');
 
@@ -53,7 +56,7 @@ const SYM = [
   choice('entry', 'Entry', [c('rock_lt45', 'Rocking back < 45°', 'A'), c('rock_gt45', 'Rocking back > 45°', 'C')]),
   recovery(['A', 'B', 'D', 'F'], false),
   choice('dive', 'Dive forward angle on exit', DIVE_V.map((v, i) => c(v, DIVE_L[i])), { axis: true }),
-  choice('course', 'Change of course', [c('keep', 'Keeping course'), c('lt90', 'Entering a turn < 90°'), c('90_180', 'Entering a turn 90°–180°')], { axis: true }),
+  choice('course', 'Change of course', [c('keep', 'Keeping course'), c('lt90', 'Entering a turn < 90°'), c('90_180', 'Entering a turn 90°–180°')], { axis: true, default: 'keep' }),
   { id: 'dive_course', label: 'Dive angle × change of course', calc: 'matrix', rows: 'dive', cols: 'course',
     table: { '0_30': { keep: 'A', lt90: 'A', '90_180': 'C' }, '30_60': { keep: 'B', lt90: 'B', '90_180': 'C' },
       '60_90': { keep: 'D', lt90: 'D', '90_180': 'F' }, gt90: { keep: 'F', lt90: 'F', '90_180': 'F' } } },
@@ -195,8 +198,10 @@ export const optionOf = (p, v) => (p.options || []).find((o) => o.v === v);
 // The answer of a choice / linked / axis parameter ('' = not answered).
 function answerOf(p, data) {
   const v = p.from ? data.criteria && data.criteria[p.from] : data.en && data.en[p.id];
-  return typeof v === 'string' ? v : '';
+  return typeof v === 'string' && v ? v : p.default || '';
 }
+// § 3: the minimum speed class from the typed minimum speed.
+const minSpeedClass = (vmin) => (vmin < 25 ? 'lt25' : vmin <= 30 ? '25_30' : 'gt30');
 
 // Every parameter of a row: { id, label, value, valueLabel, grade, kind, note }.
 export function evaluate(testId, data, header = {}) {
@@ -209,9 +214,9 @@ export function evaluate(testId, data, header = {}) {
     if (!p.calc) {
       let value = answerOf(p, d);
       let note = '';
-      if (!value && p.fallback === 'min_speed') { // § 3: minimum speed from the typed speed if not circled
+      if (p.fallback === 'min_speed') { // § 3: the typed minimum speed decides; a tap only without it
         const vmin = num(vals.v_min);
-        if (vmin !== null) { value = vmin < 25 ? 'lt25' : vmin <= 30 ? '25_30' : 'gt30'; note = `from min ${vmin} km/h`; }
+        if (vmin !== null) { value = minSpeedClass(vmin); note = `from min ${vmin} km/h`; }
       }
       const o = optionOf(p, value);
       r = { id: p.id, value, valueLabel: o ? o.l : '', grade: !p.axis && o ? o.g : '', kind: p.axis ? 'axis' : p.from ? 'linked' : 'choice', note };
@@ -288,3 +293,97 @@ export function restA(testId, data) {
   }
   return { en, criteria };
 }
+
+// ---------- Paper form circles (PDF) from the answers ----------
+// PAPER[testId][group] = (answers) => the group's value on the paper form ('' / [] = nothing circled).
+// answers[param] = { value, grade } as given by evaluate(). These groups are not tapped in the app.
+const gradeAtLeast = (g, min) => !!g && ORDER.indexOf(g) >= ORDER.indexOf(min);
+const isPilotAction = (v) => /^action/.test(v || '');
+const pick = (...pairs) => pairs.filter(([on]) => on).map(([, v]) => v);
+const SYM_PAPER = {
+  obs: (a) => pick(
+    [a.entry.value === 'rock_gt45', 'rocking'],
+    [!!a.dive.value && a.dive.value !== '0_30', 'dive'],
+    [isPilotAction(a.recovery.value), 'action'],
+    [a.recovery.value === 'spont_3_5', '3_5_sec']),
+};
+const ASYM_PAPER = {
+  course: (a) => ({ lt90: 'lt90', '90_180': '90_180', '180_360': 'gt180', gt360: 'gt180' }[a.course.value] || ''),
+  dive: (a) => ({ '0_15': 'lt15', '15_45': '15_45', '45_60': 'gt45', '60_90': 'gt45', gt90: 'gt45' }[a.dive_roll.value] || ''),
+  obs: (a) => pick([gradeAtLeast(a.reinflation.grade, 'C'), 'action'], [gradeAtLeast(a.opposite.grade, 'C'), 'opp_col']),
+};
+const bigEarsPaper = (acc) => ({
+  type: (a) => ({ dedicated: 'dedicated', standard: 'classic' }[a.entry.value] || ''),
+  obs: (a) => pick(
+    [gradeAtLeast(a.behaviour.grade, 'B') || (acc && gradeAtLeast(a.after_release.grade, 'C')), 'stability'],
+    [isPilotAction(a.recovery.value), 'action'],
+    [a.recovery.value === 'spont_3_5', '3_5_sec']),
+});
+export const PAPER = {
+  t09_spiral_dive: { reaction: (a) => pick([a.initial_response.value === 'no_immediate_reaction', 'no_immediate_reaction']) },
+  t10_unacc_collapse: SYM_PAPER,
+  t10_sym_front: SYM_PAPER,
+  t10_sym_front_acc: SYM_PAPER,
+  t11_deep_stall: {
+    obs: (a) => pick(
+      [gradeAtLeast(a.dive.grade, 'B'), 'dive'],
+      [isPilotAction(a.recovery.value), 'action'],
+      [a.recovery.value === 'spont_3_5', '3_5_sec']),
+  },
+  t13_full_stall: { obs: (a) => pick([a.rocking.value === 'gt45', 'rocking'], [gradeAtLeast(a.dive.grade, 'B'), 'dive']) },
+  t14_small_asym: ASYM_PAPER,
+  t14_small_asym_acc: ASYM_PAPER,
+  t14_large_asym: ASYM_PAPER,
+  t14_large_asym_acc: ASYM_PAPER,
+  t20_big_ears: bigEarsPaper(false),
+  t21_big_ears_acc: bigEarsPaper(true),
+  // "Any other flight procedure": No unless one of its questions is answered.
+  t23_other_procedure: { answer: (a, any) => (any ? 'yes' : 'no') },
+};
+
+// Paper groups that follow the answers (not tapped in the app): PAPER groups and linked ones.
+export function paperGroups(testId) {
+  return new Set([...Object.keys(PAPER[testId] || {}), ...enParams(testId).filter((p) => p.from).map((p) => p.from)]);
+}
+
+// The row's paper criteria with the PAPER groups worked out from the answers.
+// A row with no answer of its own yet (a report from the app before 1.6, or imported from the
+// main app) keeps the circles it has, so nothing tapped by hand is lost.
+export function paperCriteria(testId, data, header = {}) {
+  const d = data || {};
+  const out = { ...(d.criteria || {}) };
+  const rules = PAPER[testId];
+  if (rules) {
+    const any = Object.keys(d.en || {}).length > 0;
+    const answers = {};
+    for (const r of evaluate(testId, d, header)) answers[r.id] = r;
+    for (const [group, rule] of Object.entries(rules)) {
+      if (any || out[group] === undefined || out[group] === '') out[group] = rule(answers, any);
+    }
+  }
+  if (testId === 't03_speeds') { // the typed minimum speed circles its range
+    const vmin = num(d.values && d.values.v_min);
+    if (vmin !== null) out.range = minSpeedClass(vmin);
+  }
+  return out;
+}
+
+// The same rules in words, for the grading rules view.
+const SYM_TEXT = ['Rocking: entry rocking back > 45°', 'Dive: dive forward 30°–60° or more', 'Action: recovery through pilot action', '3-5 sec: spontaneous recovery in 3–5 s'];
+const ASYM_TEXT = ['<90° / 90°-180°: change of course < 90° / 90°–180°', '>180°: change of course 180°–360° or > 360°',
+  '<15° / 15°-45°: dive or roll 0°–15° / 15°–45°', '>45°: dive or roll 45°–60° or more', 'Action: re-inflation behaviour C or worse', 'Opp col: collapse on the opposite side C or worse'];
+const BE_TEXT = ['Dedicated: entry with dedicated controls', 'Classic: entry with the standard technique', 'Stability: behaviour during big ears not A',
+  'Action: recovery through pilot action', '3-5 sec: spontaneous recovery in 3–5 s'];
+export const PAPER_TEXT = {
+  t01_inflation: ['The rising behaviour answer is the paper circle'],
+  t03_speeds: ['<25 / 25-30 / >30 km/h: from the min speed typed on the row (tap the minimum speed only if no speed is typed)'],
+  t09_spiral_dive: ['No immed. react.: initial response "No immediate reaction"', 'Turn angle answer is the paper circle'],
+  t10_unacc_collapse: SYM_TEXT, t10_sym_front: SYM_TEXT, t10_sym_front_acc: SYM_TEXT,
+  t11_deep_stall: ['Dive: dive forward angle B or worse', 'Action: recovery through pilot action (D, F)', '3-5 sec: spontaneous recovery in 3–5 s (C)'],
+  t13_full_stall: ['Dive: dive forward angle B or worse', 'Rocking: rocking back > 45° (C)'],
+  t14_small_asym: ASYM_TEXT, t14_small_asym_acc: ASYM_TEXT, t14_large_asym: ASYM_TEXT, t14_large_asym_acc: ASYM_TEXT,
+  t18_spin_recovery: ['The spin rotation answer is the paper circle'],
+  t20_big_ears: BE_TEXT,
+  t21_big_ears_acc: [...BE_TEXT, 'Stability: behaviour after releasing the accelerator C or F'],
+  t23_other_procedure: ['No, unless one of the questions is answered: then Yes'],
+};
