@@ -1,0 +1,17 @@
+{
+  "id": "./?app=beta",
+  "name": "Flight Test Reports β (beta) – EN 926-2",
+  "short_name": "Flight Tests β",
+  "description": "BETA of the EN 926-2 flight test report app: try new features here; the main app is not affected.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef2f5",
+  "theme_color": "#c2410c",
+  "icons": [
+    { "src": "icons/beta-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/beta-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/beta-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

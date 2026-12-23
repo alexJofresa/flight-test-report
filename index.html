@@ -10,9 +10,20 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Flight Tests">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest" id="manifest-link">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" id="icon-link">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" id="apple-icon-link">
+  <script>
+    // The beta app (address containing "-beta") installs as its own app with its own icon.
+    if (location.pathname.includes('-beta')) {
+      document.getElementById('manifest-link').href = 'manifest-beta.webmanifest';
+      document.getElementById('icon-link').href = 'icons/beta-192.png';
+      document.getElementById('apple-icon-link').href = 'icons/beta-apple-touch-icon.png';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'Flight Tests β';
+      document.querySelector('meta[name="theme-color"]').content = '#c2410c';
+      document.title = 'Flight Test Reports β';
+    }
+  </script>
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>

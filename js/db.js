@@ -1,8 +1,9 @@
 // Minimal IndexedDB wrapper.
 //   "reports": the flight test reports, keyed by id.
 //   "kv":      small key/value store (e.g. the downloaded EN 926-2 reference), added in DB version 2.
+import { IS_BETA } from './env.js';
 
-const DB_NAME = 'flight-test-report';
+const DB_NAME = IS_BETA ? 'flight-test-report-beta' : 'flight-test-report';
 const DB_VERSION = 2;
 const REPORTS = 'reports';
 const KV = 'kv';

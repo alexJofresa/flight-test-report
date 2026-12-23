@@ -80,6 +80,34 @@ Texts too long for the form continue on an extra page, "Additional notes": long 
 
 The app's speed-system buttons show the pulley drawings taken from the solo form (`img/pulley-*.png`).
 
+## Beta app
+
+New features are tried in a separate **beta app** before they reach the main app:
+
+- Main app: https://alexjofresa.github.io/flight-test-report/ (branch `main` of this repo)
+- Beta app: https://alexjofresa.github.io/flight-test-report-beta/ (branch `beta`, pushed as `main` of the repo `flight-test-report-beta`)
+
+Both are built from the same code. The beta is recognised by its address (`-beta`, see `js/env.js`), and it then:
+- uses its own database (`flight-test-report-beta`), settings, offline cache (`ftr-beta-…`), and home-screen icon (orange "BETA" band, "Flight Tests β"),
+- shows an orange top bar.
+
+Its reports never mix with the main app's. To try a real report in the beta, export the JSON from the main app and import it in the beta.
+
+Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main`, set the versions, and push `origin main`.
+
+### Beta 1.6: EN 926-2 classification per test
+
+Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), and each answer shows its class.
+- **Result:** the row's result is the **worst** answer and is filled in automatically. Tap another letter to set it by hand; tap that letter again to go back to automatic.
+- **Same tap as the paper circle:** where a paper circle *is* the EN parameter (take-off behaviour, spiral turns, spin rotation, minimum speed), it is one tap.
+- **Computed:** sections 3 and 4 are worked out from the speeds, the control travel, and the total weight.
+- **Matrices:** sections 10 and 14 combine two answers through their table.
+- **Folding lines used** (§ 24) counts as D in the suggested final result.
+- **"Rest = A"** answers every open question of a row with its A option.
+- **Checking the tables:** "EN 926-2 grading rules used by the app" (link on the report list) shows every table the app uses.
+
+The PDF is unchanged.
+
 ## Files
 
 | Path | Purpose |
@@ -149,4 +177,9 @@ Open http://localhost:8000 and use the browser's device emulation (F12 → phone
 - `result` is one of `A B C D F NA`, or `""` if not filled in.
 - A tandem report contains only its 22 tests. Solo and tandem use the **same test IDs** for the same manoeuvre.
 - Version 1 files (made before the tandem form existed) have no `gliderType` and are imported as solo.
+- Schema 3 (beta) adds per test:
+  - `en`: the EN 926-2 answers, e.g. `{ "rising": "overshoots", "special_technique": "no" }`.
+  - `resultManual`: `true` when the result was tapped by hand.
+  - On export only: `enGrades` (the class of each answer) and `autoResult`. Plus `classification: { standard, gradingVersion }` at the top.
+  - The parameter and option ids are listed in `js/grading.js`.
 - The test IDs (`t01_inflation` … `t23_other_procedure`) and the option values are stable. They are listed in `js/form-definition.js`. Map them to the P-test fields when the integration is built.

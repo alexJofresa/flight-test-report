@@ -3,7 +3,7 @@
 // Caches are shared by every app on the same origin (alexjofresa.github.io), e.g. the main app and
 // the beta app: each app only ever deletes caches with its own prefix.
 const CACHE_PREFIX = self.location.pathname.includes('-beta') ? 'ftr-beta-' : 'ftr-v';
-const CACHE_VERSION = CACHE_PREFIX + '1.5.1';
+const CACHE_VERSION = CACHE_PREFIX + '1.6.0-beta.1';
 
 const ASSETS = [
   './',
@@ -25,10 +25,17 @@ const ASSETS = [
   './js/reference.js',
   './vendor/pdf-lib.min.js',
   './manifest.webmanifest',
+  './manifest-beta.webmanifest',
+  './js/env.js',
+  './js/grading.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png',
+  './icons/beta-192.png',
+  './icons/beta-512.png',
+  './icons/beta-maskable-512.png',
+  './icons/beta-apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {

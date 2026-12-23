@@ -7,8 +7,11 @@
 // Test IDs are stable keys used in the JSON export (and a later P-test import):
 // never rename an existing ID, only add new ones. Solo and tandem share the same IDs.
 
+import { FOLDING_LINES, enParams } from './grading.js';
+
 // 2: adds gliderType (solo/tandem), spreaderType, spreaderLength. Version 1 files load as solo.
-export const SCHEMA_VERSION = 2;
+// 3: adds per test `en` (EN 926-2 answers, see grading.js) and `resultManual`.
+export const SCHEMA_VERSION = 3;
 
 export const FORM = {
   standard: 'EN 926-2:2013+A1:2021',
@@ -46,7 +49,7 @@ const BIG_EARS = [
 // fields: numeric inputs written on the form. groups: criteria to circle.
 const SOLO_TESTS = [
   { id: 't01_inflation', no: '1', label: 'Inflation/take-off', twice: true,
-    groups: [{ id: 'behaviour', type: 'single', sep: ' / ', options: [o('smooth_easy', 'smooth-easy'), o('need_pilot_action', 'need pilot action'), o('overshoots', 'overshoots')] }] },
+    groups: [{ id: 'behaviour', type: 'single', sep: ' / ', options: [o('smooth_easy', 'smooth-easy'), o('need_pilot_action', 'need pilot action'), o('overshoots', 'overshoots'), o('hangs_back', 'hangs back')] }] },
   { id: 't02_landing', no: '2', label: 'Landing' },
   { id: 't03_speeds', no: '3', label: 'Speeds in straight flight',
     fields: [
@@ -64,7 +67,7 @@ const SOLO_TESTS = [
   { id: 't09_spiral_dive', no: '9', label: 'Behaviour exiting a fully developed spiral dive',
     groups: [
       { id: 'reaction', type: 'multi', sep: '', options: [o('no_immediate_reaction', 'No immed. react.')] },
-      { id: 'turns', type: 'single', sep: ' / ', prefix: ' | ', options: [o('lt720', '<720°'), o('720_1080', '720°-1080°'), o('1080_1440', '1080°-1440°')] },
+      { id: 'turns', type: 'single', sep: ' / ', prefix: ' | ', options: [o('lt720', '<720°'), o('720_1080', '720°-1080°'), o('1080_1440', '1080°-1440°'), o('pilot_action', 'pilot action')] },
     ] },
   { id: 't10_unacc_collapse', no: '10', refSub: 0, label: 'Unaccelerated collapse', sub: '(approximately 30% chord)', twice: true, groups: [RDA35] },
   { id: 't10_sym_front', no: '10', refSub: 1, label: 'Sym. front collapse at least 50%', twice: true, groups: [RDA35] },
@@ -82,7 +85,7 @@ const SOLO_TESTS = [
   { id: 't16_trim_spin', no: '16', label: 'Trim speed spin tendency' },
   { id: 't17_low_speed_spin', no: '17', label: 'Low speed spin tendency' },
   { id: 't18_spin_recovery', no: '18', label: 'Recovery from a developed spin', twice: true,
-    groups: [{ id: 'rotation', type: 'single', sep: ' / ', options: [o('lt90', '<90°'), o('90_180', '90°-180°'), o('180_360', '180°-360°')] }] },
+    groups: [{ id: 'rotation', type: 'single', sep: ' / ', options: [o('lt90', '<90°'), o('90_180', '90°-180°'), o('180_360', '180°-360°'), o('gt360', '>360°')] }] },
   { id: 't19_b_line_stall', no: '19', label: 'B-line stall (fast)' },
   { id: 't20_big_ears', no: '20', label: 'Big ears', groups: BIG_EARS },
   { id: 't21_big_ears_acc', no: '21', label: 'Big ears acc. flight', groups: BIG_EARS },
@@ -195,8 +198,10 @@ export function newReport(type = 'solo', defaults = {}) {
   };
 }
 
+// en: EN 926-2 answers (js/grading.js). resultManual: the Result letter was tapped by hand
+// (otherwise it follows the EN 926-2 answers).
 export function emptyTest() {
-  return { result: '', flight: '', criteria: {}, values: {}, note: '' };
+  return { result: '', flight: '', criteria: {}, values: {}, note: '', en: {}, resultManual: false };
 }
 
 // Make sure an imported or older report has every key its form expects.
@@ -208,7 +213,17 @@ export function normalizeReport(r) {
   out.header = { ...base.header, ...(r.header || {}) };
   out.footer = { ...base.footer, ...(r.footer || {}) };
   out.tests = { ...(r.tests || {}) };
-  for (const t of FORMS[type].tests) out.tests[t.id] = { ...emptyTest(), ...(out.tests[t.id] || {}) };
+  for (const t of FORMS[type].tests) {
+    const old = out.tests[t.id] || {};
+    const row = { ...emptyTest(), ...old };
+    // Reports from before schema 3 had hand-picked results only: keep them as manual.
+    if (old.resultManual === undefined) row.resultManual = !!row.result;
+    row.en = row.en && typeof row.en === 'object' ? { ...row.en } : {};
+    // Answers that live elsewhere (paper criteria, computed) may come back from an export: drop them.
+    for (const p of enParams(t.id)) if (p.from || p.calc) delete row.en[p.id];
+    delete row.enGrades; delete row.autoResult; // derived, written by the export only
+    out.tests[t.id] = row;
+  }
   return out;
 }
 
@@ -277,13 +292,16 @@ export function progress(report) {
   return { done, total: tests.length };
 }
 
-// Worst grade among the rows of the report's form (N/A and empty ignored).
+// Worst grade among the rows of the report's form (N/A and empty ignored), and the folding
+// lines (EN 926-2 section 24: used = D).
 export function suggestedFinalResult(report) {
   let worst = -1;
   for (const t of getForm(report).tests) {
     const i = GRADE_ORDER.indexOf(report.tests[t.id]?.result);
     if (i > worst) worst = i;
   }
+  const fl = GRADE_ORDER.indexOf(FOLDING_LINES[report.footer && report.footer.foldingLine]);
+  if (fl > worst) worst = fl;
   return worst >= 0 ? GRADE_ORDER[worst] : '';
 }
 
