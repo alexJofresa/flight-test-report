@@ -75,7 +75,7 @@ Texts too long for the form continue on an extra page, "Additional notes": long 
    pip install pdfminer.six
    python tools/template-layout.py
    ```
-   The script stops with a message if it can't find a label or a row. Option labels must match the printed text; for example, the forms print "45°" for the 15°-45° option of row 14.
+   The script stops with a message if it can't find a label or a row. Option labels must match the printed text; for example, the forms print the 15°-45° option of row 14 as just "45°", so the PDF circles "15°/ 45°" for it.
 3. Export a test report and check it before releasing.
 
 The app's speed-system buttons show the pulley drawings taken from the solo form (`img/pulley-*.png`).

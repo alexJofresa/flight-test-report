@@ -576,7 +576,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 109.1,
+       "x0": 103.26,
        "x1": 113.36,
        "base": 147.21,
        "size": 8.0
@@ -648,7 +648,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 109.47,
+       "x0": 103.64,
        "x1": 113.73,
        "base": 153.08,
        "size": 8.0
@@ -720,7 +720,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 109.36,
+       "x0": 103.54,
        "x1": 113.63,
        "base": 158.95,
        "size": 8.0
@@ -792,7 +792,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 109.63,
+       "x0": 103.8,
        "x1": 113.89,
        "base": 164.83,
        "size": 8.0
@@ -1721,7 +1721,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 106.84,
+       "x0": 101.0,
        "x1": 111.1,
        "base": 153.44,
        "size": 8.0
@@ -1798,7 +1798,7 @@ export const TEMPLATE_LAYOUT = {
        "size": 8.0
       },
       "15_45": {
-       "x0": 107.1,
+       "x0": 101.28,
        "x1": 111.37,
        "base": 165.18,
        "size": 8.0

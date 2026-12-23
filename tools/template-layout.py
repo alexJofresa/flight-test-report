@@ -10,8 +10,8 @@ Run it again whenever a template PDF changes (new revision), then check a test e
     pip install pdfminer.six
     python tools/template-layout.py
 
-Option labels below must match the text printed on the forms (e.g. the forms print "45°"
-for the 15°-45° option of row 14).
+Option labels below must match the text printed on the forms (e.g. the forms print the
+15°-45° option of row 14 as "45°", so "15°/ 45°" is circled for it).
 """
 import json
 import os
@@ -40,7 +40,8 @@ ROW_IDS = [
 # Options: (group id, value, printed text). 'circle' = circled on the form; 'check' = the box after the text.
 RDA35 = [('obs', 'rocking', 'Rocking'), ('obs', 'dive', 'Dive'), ('obs', 'action', 'Action'), ('obs', '3_5_sec', '3-5 sec')]
 ASYM = [('course', 'lt90', '<90°'), ('course', '90_180', '90°-180°'), ('course', 'gt180', '>180°'),
-        ('dive', 'lt15', '<15°'), ('dive', '15_45', '45°'), ('dive', 'gt45', '>45°'),
+        # the forms print the 15°-45° option as just "45°": circle "15°/ 45°" (from the 15° of "<15°") so it reads 15°-45°
+        ('dive', 'lt15', '<15°'), ('dive', '15_45', '15°/ 45°', 'overlap'), ('dive', 'gt45', '>45°'),
         ('obs', 'action', 'Action'), ('obs', 'opp_col', 'Opp col')]
 BIG_EARS = {'check': [('type', 'dedicated', 'Dedicated'), ('type', 'classic', 'Classic')],
             'circle': [('obs', 'stability', 'Stability'), ('obs', 'action', 'Action'), ('obs', '3_5_sec', '3-5 sec')]}
@@ -208,11 +209,12 @@ def layout(path):
         for kind in ('circle', 'check'):
             if kind not in spec:
                 continue
-            pos, res2 = 0, {}
-            for gid, v, t in spec[kind]:
-                i = find(chars, t, pos)
+            pos, prev, res2 = 0, 0, {}
+            for gid, v, t, *flags in spec[kind]:
+                # 'overlap': the text may start inside the previous option's text
+                i = find(chars, t, prev if 'overlap' in flags else pos)
                 res2.setdefault(gid, {})[v] = span(chars, i, len(t)) if kind == 'circle' else checkbox_after(chars, i + len(t))
-                pos = i + len(t)
+                prev, pos = i, i + len(t)
             row[kind] = res2
         if rid in ROW_FIELDS and 'result' in row:
             s = ''.join(c['t'] for c in chars)
