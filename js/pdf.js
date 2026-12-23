@@ -4,6 +4,7 @@
 // tools/template-layout.py from the same PDFs).
 import { getForm, resultLabel, finalResult } from './form-definition.js';
 import { TEMPLATE_LAYOUT } from './template-layout.js';
+import { cleanSignature } from './signature.js';
 
 const STAMP_IMAGE = 'img/logo-stamp.png';
 const STAMP_ANGLE = 12; // degrees, clockwise (text runs down to the right, like a hand-pressed stamp)
@@ -216,11 +217,15 @@ export async function buildPdf(report) {
   const sig = F.signature;
   if (f.signature) {
     try {
-      const img = await doc.embedPng(dataUrlBytes(f.signature));
-      const maxW = 52, maxH = 11;
-      const s = Math.min(maxW / (img.width * PT), maxH / (img.height * PT));
-      const w = img.width * PT * s, hh = img.height * PT * s;
-      page.drawImage(img, { x: X(sig.x0 + 2), y: Y(sig.y + 1.5), width: w * MM, height: hh * MM });
+      const clean = await cleanSignature(f.signature);
+      if (clean) {
+        const img = await doc.embedPng(dataUrlBytes(clean));
+        // like a pen signature: across the line, its lower part below it
+        const maxW = 50, maxH = 12;
+        const s = Math.min(maxW / img.width, maxH / img.height); // mm per image pixel
+        const w = img.width * s, hh = img.height * s;
+        page.drawImage(img, { x: X(sig.x0 + 3), y: Y(sig.y + Math.min(4, hh * 0.35)), width: w * MM, height: hh * MM });
+      }
     } catch { /* bad image: skip */ }
   }
   if (f.inspectorName) {
