@@ -149,8 +149,16 @@ input:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0
 .res-D.on { background: var(--gD); border-color: var(--gD); }
 .res-F.on { background: var(--gF); border-color: var(--gF); }
 .res-NA.on { background: var(--gNA); border-color: var(--gNA); }
-.flight { display: flex; flex-direction: column; gap: .2rem; width: 6.5rem; flex: none; }
-.flight input { text-align: center; font-weight: 700; }
+/* Flight n°: 1..10, several can be on */
+.flight { display: flex; flex-direction: column; gap: .2rem; flex: 1 1 100%; }
+.fl-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: .25rem; }
+.fl-extra { display: flex; flex-wrap: wrap; gap: .25rem; }
+.fl {
+  font: inherit; font-weight: 700; font-size: .95rem; min-height: 38px; min-width: 0; padding: 0 .3rem;
+  border-radius: 8px; border: 1px solid var(--line); background: #f6f8fa; color: var(--text); cursor: pointer;
+}
+.fl.on { background: #e5ecff; border: 2px solid var(--ink); color: var(--ink); }
+.fl.extra { padding: 0 .7rem; }
 
 .note { margin-top: .45rem; }
 .note summary { cursor: pointer; color: var(--muted); font-size: .85rem; padding: .25rem 0; }
@@ -174,7 +182,7 @@ input:focus, textarea:focus { outline: 2px solid var(--brand); outline-offset: 0
 
 @media (max-width: 380px) {
   .grid { grid-template-columns: 1fr; }
-  .flight { width: 100%; }
+  .fl { font-size: .85rem; }
 }
 
 /* ---------- EN 926-2 reference ---------- */

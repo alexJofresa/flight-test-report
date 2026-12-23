@@ -212,6 +212,59 @@ export function normalizeReport(r) {
   return out;
 }
 
+// Flight n° of a test row: one or more flights picked from 1..10, stored as "1,2,3".
+// Older reports had free text ("3/4", "1-3", "12"): numbers 1..10 and ranges of them are read
+// as picks, anything else is kept as is at the end so no data is lost.
+export const FLIGHT_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const MAX_FLIGHT = FLIGHT_NUMBERS[FLIGHT_NUMBERS.length - 1];
+
+export function parseFlights(str) {
+  const nums = new Set();
+  const extra = [];
+  for (const tok of String(str || '').split(/[\s,;/+&]+/).filter(Boolean)) {
+    const m = tok.match(/^(\d+)(?:-(\d+))?$/);
+    const a = m && Number(m[1]);
+    const b = m && (m[2] ? Number(m[2]) : a);
+    if (m && a >= 1 && b <= MAX_FLIGHT && a <= b) {
+      for (let n = a; n <= b; n++) nums.add(n);
+    } else if (!extra.includes(tok)) {
+      extra.push(tok);
+    }
+  }
+  return { nums, extra };
+}
+
+function joinFlights(nums, extra) {
+  return [...[...nums].sort((x, y) => x - y), ...extra].join(',');
+}
+
+// Add or remove flight n (a number 1..10, or a kept free-text value) and return the new string.
+export function toggleFlight(str, n) {
+  const { nums, extra } = parseFlights(str);
+  const num = Number(n);
+  if (FLIGHT_NUMBERS.includes(num) && String(num) === String(n)) {
+    if (nums.has(num)) nums.delete(num); else nums.add(num);
+  } else {
+    const i = extra.indexOf(String(n));
+    if (i >= 0) extra.splice(i, 1); else extra.push(String(n));
+  }
+  return joinFlights(nums, extra);
+}
+
+// Shorter form for a narrow space: consecutive runs become ranges ("1,2,3,5" -> "1-3,5").
+export function compactFlights(str) {
+  const { nums, extra } = parseFlights(str);
+  const sorted = [...nums].sort((x, y) => x - y);
+  const parts = [];
+  for (let i = 0; i < sorted.length; i++) {
+    let j = i;
+    while (j + 1 < sorted.length && sorted[j + 1] === sorted[j] + 1) j++;
+    parts.push(j - i >= 2 ? `${sorted[i]}-${sorted[j]}` : sorted.slice(i, j + 1).join(','));
+    i = j;
+  }
+  return [...parts, ...extra].join(',');
+}
+
 export function isRowDone(test, data) {
   if (!data) return false;
   if (test.other) return !!(data.criteria && data.criteria.answer) || !!data.result;

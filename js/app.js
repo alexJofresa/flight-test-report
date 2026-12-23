@@ -2,13 +2,14 @@ import {
   FORM, FORMS, getForm, RESULTS, GRADE_ORDER, SPEED_SYSTEM, SCHEMA_VERSION,
   newReport, normalizeReport, progress, suggestedFinalResult, finalResult, reportTitle,
   fileBaseName, resultLabel, isRowDone, weightLabel, trimmerLabel,
+  FLIGHT_NUMBERS, parseFlights, toggleFlight,
 } from './form-definition.js';
 import { db, requestPersistence } from './db.js';
 import { buildPdf, preparePdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 import { openReference, refreshReference } from './reference.js';
 
-export const APP_VERSION = '1.4.2';
+export const APP_VERSION = '1.5.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
@@ -394,12 +395,24 @@ function rowHtml(t) {
       ${groups}
       <div class="row-foot">
         <div class="results">${results}</div>
-        <label class="flight"><span>Flight n°</span><input type="text" data-path="${p}.flight" value="${esc(d.flight)}" autocomplete="off"></label>
+        ${flightHtml(p, d.flight)}
       </div>
       ${t.other
         ? `<label class="field wide"><span>If yes, describe</span><textarea rows="2" data-path="${p}.note">${esc(d.note)}</textarea></label>`
         : `<details class="note" ${d.note ? 'open' : ''}><summary>Note</summary><textarea rows="2" data-path="${p}.note" placeholder="Optional remark for this test">${esc(d.note)}</textarea></details>`}
     </section>`;
+}
+
+// Flight n°: tap one or more of 1..10. Old free-text values that aren't 1..10 show as extra
+// chips (tap to remove).
+function flightHtml(p, value) {
+  const { nums, extra } = parseFlights(value);
+  const btn = (v, on, cls = '') => `<button type="button" class="fl ${cls} ${on ? 'on' : ''}" data-flight="${p}.flight" data-val="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
+  return `
+        <div class="flight" role="group" aria-label="Flight n°"><span>Flight n°</span>
+          <div class="fl-grid">${FLIGHT_NUMBERS.map((n) => btn(n, nums.has(n))).join('')}</div>
+          ${extra.length ? `<div class="fl-extra">${extra.map((v) => btn(v, true, 'extra')).join('')}</div>` : ''}
+        </div>`;
 }
 
 function updateSummary() {
@@ -460,6 +473,13 @@ $app.addEventListener('click', (e) => {
     if (i >= 0) arr.splice(i, 1); else arr.push(btn.dataset.val);
     setPath(current, path, arr);
     btn.classList.toggle('on', i < 0);
+  } else if (btn.dataset.flight) {
+    const path = btn.dataset.flight;
+    const val = toggleFlight(getPath(current, path), btn.dataset.val);
+    setPath(current, path, val);
+    const on = btn.classList.toggle('on');
+    btn.setAttribute('aria-pressed', on);
+    if (!on && btn.classList.contains('extra')) btn.remove();
   } else {
     return;
   }

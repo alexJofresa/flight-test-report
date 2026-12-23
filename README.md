@@ -23,7 +23,7 @@ From then on, open it from the home screen icon. It works without network.
 ## Use
 
 1. **+ Solo** or **+ Tandem.** Pilot, place and inspector name are pre-filled from the last report.
-2. After each flight, open the report and, for each test you flew, set the **result** (A–F, N/A), the **flight n°** and the criteria you would have circled on paper. Everything is saved automatically.
+2. After each flight, open the report and, for each test you flew, set the **result** (A–F, N/A), the **flight n°** (tap one or more of 1–10; printed as "1,2,3", or "1-6" when the list is too long for the line) and the criteria you would have circled on paper. Everything is saved automatically.
 3. **Test final result** is suggested automatically (the worst grade among the tests). Tap a grade to override it.
 4. Sign with your finger, then **Export → Share PDF** (e-mail or WhatsApp to the office) and **Share JSON** (data file).
 5. **New sheet, same glider** (on the report list) starts the next sheet with the header copied:
@@ -133,7 +133,7 @@ Open http://localhost:8000 and use the browser's device emulation (F12 → phone
   "tests": {
     "t01_inflation": { "result": "C", "flight": "1", "criteria": { "behaviour": "overshoots" }, "values": {}, "note": "" },
     "t03_speeds":    { "result": "A", "flight": "3", "criteria": {}, "values": { "v_min": "24", "v_trim": "36", "v_max": "52" }, "note": "" },
-    "t10_sym_front": { "result": "D", "flight": "1", "criteria": { "obs": ["action", "3_5_sec"] }, "values": {}, "note": "" }
+    "t10_sym_front": { "result": "D", "flight": "1,2", "criteria": { "obs": ["action", "3_5_sec"] }, "values": {}, "note": "" }
     // ... one entry per test ID in js/form-definition.js
   },
   "footer": {
