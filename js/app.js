@@ -4,17 +4,36 @@ import {
   fileBaseName, resultLabel, isRowDone, weightLabel, trimmerLabel,
 } from './form-definition.js';
 import { db, requestPersistence } from './db.js';
-import { buildPdf } from './pdf.js';
+import { buildPdf, preparePdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 import { openReference, refreshReference } from './reference.js';
 
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.4.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
 
 let current = null; // report being edited
 let saveTimer = null;
+
+// The PDF is rebuilt in the background after each save, so "Share PDF" can open the share sheet
+// straight away (phones only allow sharing right after a tap).
+let pdfCache = null; // { key, blob }
+let pdfTimer = null;
+const pdfKey = (r) => r.id + '|' + r.updatedAt;
+function schedulePdf(delay = 1200) {
+  clearTimeout(pdfTimer);
+  pdfTimer = setTimeout(async () => {
+    const r = current;
+    if (!r) return;
+    const key = pdfKey(r);
+    if (pdfCache && pdfCache.key === key) return;
+    try {
+      const bytes = await buildPdf(r);
+      if (current && pdfKey(current) === key) pdfCache = { key, blob: new Blob([bytes], { type: 'application/pdf' }) };
+    } catch (e) { console.warn('PDF pre-build failed', e); }
+  }, delay);
+}
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -93,6 +112,7 @@ async function flushSave() {
     await db.put(current);
     rememberDefaults(current);
     setSaveState('saved');
+    schedulePdf();
   } catch (e) {
     setSaveState('error');
     console.error(e);
@@ -321,6 +341,7 @@ function renderForm() {
     scheduleSave();
   };
   $app.querySelectorAll('[data-export]').forEach((b) => { b.onclick = () => doExport(b.dataset.export); });
+  preparePdf(r.gliderType).then(() => schedulePdf(300));
 }
 
 function headerFieldHtml(fd, h) {
@@ -452,8 +473,10 @@ async function doExport(kind) {
   const base = fileBaseName(current);
   try {
     if (kind.startsWith('pdf')) {
-      const blob = buildPdf(current).output('blob');
-      await shareOrDownload(new Blob([blob], { type: 'application/pdf' }), base + '.pdf', { preferShare: kind === 'pdf-share' });
+      const key = pdfKey(current);
+      const blob = pdfCache && pdfCache.key === key ? pdfCache.blob : new Blob([await buildPdf(current)], { type: 'application/pdf' });
+      pdfCache = { key, blob };
+      await shareOrDownload(blob, base + '.pdf', { preferShare: kind === 'pdf-share' });
     } else {
       const data = { ...current, exportedAt: new Date().toISOString(), app: { name: 'flight-test-report', version: APP_VERSION } };
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });

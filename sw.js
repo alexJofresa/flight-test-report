@@ -1,6 +1,6 @@
 // Service worker: caches the app so it works offline.
 // IMPORTANT: change CACHE_VERSION on every deployment so phones pick up the new version.
-const CACHE_VERSION = 'ftr-v1.3.1';
+const CACHE_VERSION = 'ftr-v1.4.0';
 
 const ASSETS = [
   './',
@@ -10,8 +10,9 @@ const ASSETS = [
   './js/form-definition.js',
   './js/db.js',
   './js/pdf.js',
-  './js/pdf-images.js',
-  './img/logo-big.png',
+  './js/template-layout.js',
+  './templates/91_10_PG_Intermediate_report_Pilot_rev17_U.pdf',
+  './templates/91_11_PG_Intermediate_report_Tandem_rev17_U.pdf',
   './img/logo-stamp.png',
   './img/pulley-cross.png',
   './img/pulley-middle.png',
@@ -19,7 +20,7 @@ const ASSETS = [
   './img/pulley-limiter.png',
   './js/signature.js',
   './js/reference.js',
-  './vendor/jspdf.umd.min.js',
+  './vendor/pdf-lib.min.js',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
