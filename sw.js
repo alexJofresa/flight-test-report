@@ -1,6 +1,9 @@
 // Service worker: caches the app so it works offline.
 // IMPORTANT: change CACHE_VERSION on every deployment so phones pick up the new version.
-const CACHE_VERSION = 'ftr-v1.5.0';
+// Caches are shared by every app on the same origin (alexjofresa.github.io), e.g. the main app and
+// the beta app: each app only ever deletes caches with its own prefix.
+const CACHE_PREFIX = self.location.pathname.includes('-beta') ? 'ftr-beta-' : 'ftr-v';
+const CACHE_VERSION = CACHE_PREFIX + '1.5.1';
 
 const ASSETS = [
   './',
@@ -35,7 +38,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });

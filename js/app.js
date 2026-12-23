@@ -9,7 +9,7 @@ import { buildPdf, preparePdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
 import { openReference, refreshReference } from './reference.js';
 
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = 'ftr.defaults';
