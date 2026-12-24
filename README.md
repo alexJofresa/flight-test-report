@@ -105,7 +105,7 @@ Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), a
 - **Row 10 change of course** is "Keeping course" by default.
 - **Computed:** sections 3 and 4 are worked out from the speeds, the control travel, and the total weight.
 - **Matrices:** sections 10 and 14 combine two answers through their table.
-- **Folding lines used** (§ 24) counts as D in the suggested final result.
+- **Folding lines used** (§ 24) counts as C in the suggested final result (EN 926-2 A1:2021).
 - **"Rest = A"** answers every open question of a row with its A option.
 - **Checking the tables:** "EN 926-2 grading rules used by the app" (link on the report list) shows every table the app uses.
 

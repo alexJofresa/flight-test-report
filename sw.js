@@ -3,7 +3,7 @@
 // Caches are shared by every app on the same origin (alexjofresa.github.io), e.g. the main app and
 // the beta app: each app only ever deletes caches with its own prefix.
 const CACHE_PREFIX = self.location.pathname.includes('-beta') ? 'ftr-beta-' : 'ftr-v';
-const CACHE_VERSION = CACHE_PREFIX + '1.6.0-beta.2';
+const CACHE_VERSION = CACHE_PREFIX + '1.6.0-beta.3';
 
 const ASSETS = [
   './',

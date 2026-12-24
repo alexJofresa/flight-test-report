@@ -16,7 +16,7 @@
 // never rename one, only add.
 
 export const EN_STANDARD = 'EN 926-2:2013+A1:2021';
-export const GRADING_VERSION = 2;
+export const GRADING_VERSION = 3;
 const ORDER = ['A', 'B', 'C', 'D', 'F'];
 export const worst = (letters) => letters.filter(Boolean).reduce((w, g) => (ORDER.indexOf(g) > ORDER.indexOf(w) ? g : w), '');
 
@@ -189,8 +189,8 @@ export const EN_TESTS = {
   ] },
 };
 
-// Section 24 (folding lines, Table 48): on the footer of the form.
-export const FOLDING_LINES = { yes: 'D', no: 'A' };
+// Section 24 (folding lines, Table 48, as amended by A1:2021): on the footer of the form.
+export const FOLDING_LINES = { yes: 'C', no: 'A' };
 
 export const enParams = (testId) => (EN_TESTS[testId] ? EN_TESTS[testId].params : []);
 export const optionOf = (p, v) => (p.options || []).find((o) => o.v === v);

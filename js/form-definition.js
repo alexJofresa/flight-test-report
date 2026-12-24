@@ -298,7 +298,7 @@ export function progress(report) {
 }
 
 // Worst grade among the rows of the report's form (N/A and empty ignored), and the folding
-// lines (EN 926-2 section 24: used = D).
+// lines (EN 926-2 section 24, A1:2021: used = C).
 export function suggestedFinalResult(report) {
   let worst = -1;
   for (const t of getForm(report).tests) {
