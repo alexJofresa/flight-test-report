@@ -111,6 +111,8 @@ Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), a
 
 The PDF layout is unchanged; it circles what the answers give.
 
+**PDF preview (1.6.0-beta.4):** "Preview PDF" shows the PDF full screen in the app (Zoom / Fit), with Share and Download at the bottom. The pages are drawn with PDF.js (`vendor/pdfjs`, legacy build), which is cached for offline use. The phone's back button closes the preview.
+
 ## Files
 
 | Path | Purpose |
@@ -123,9 +125,11 @@ The PDF layout is unchanged; it circles what the answers give.
 | `img/` | Stamp logo, pulley drawings |
 | `js/db.js` | Storage on the phone (IndexedDB) |
 | `js/signature.js` | Finger signature |
+| `js/preview.js` | PDF preview before sharing (beta) |
 | `js/reference.js` | EN 926-2 reference sheet (download, offline copy, viewer) |
 | `sw.js` | Offline cache. **Change `CACHE_VERSION` on every release.** |
 | `vendor/pdf-lib.min.js` | pdf-lib 1.17.1 (MIT, `vendor/pdf-lib.LICENSE.md`), stored in the project so it works offline |
+| `vendor/pdfjs/` | PDF.js 4.10.38 legacy build (Apache-2.0, `vendor/pdfjs/LICENSE`), draws the PDF preview (beta); renamed `.mjs` to `.js` so every server sends it as JavaScript |
 
 ## Run locally
 

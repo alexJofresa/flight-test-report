@@ -7,6 +7,7 @@ import {
 import { db, requestPersistence } from './db.js';
 import { buildPdf, preparePdf } from './pdf.js';
 import { openSignaturePad } from './signature.js';
+import { openPdfPreview } from './preview.js';
 import { openReference, refreshReference } from './reference.js';
 import { IS_BETA } from './env.js';
 import {
@@ -14,7 +15,7 @@ import {
   TRAVEL_BANDS, TRAVEL_CLASS, FOLDING_LINES,
 } from './grading.js';
 
-export const APP_VERSION = '1.6.0-beta.3';
+export const APP_VERSION = '1.6.0-beta.4';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = IS_BETA ? 'ftr-beta.defaults' : 'ftr.defaults';
@@ -384,7 +385,10 @@ function renderForm() {
         <h2>Export</h2>
         <p class="hint">PDF: same layout as the paper sheet, to send to the office. JSON: the data file (backup, other phone, later P-test import).</p>
         <div class="btn-row">
-          <button type="button" class="btn primary" data-export="pdf-share">Share PDF</button>
+          <button type="button" class="btn primary" data-export="pdf-preview">Preview PDF</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn" data-export="pdf-share">Share PDF</button>
           <button type="button" class="btn" data-export="pdf-download">Download PDF</button>
         </div>
         <div class="btn-row">
@@ -656,6 +660,11 @@ async function doExport(kind) {
       const key = pdfKey(current);
       const blob = pdfCache && pdfCache.key === key ? pdfCache.blob : new Blob([await buildPdf(current)], { type: 'application/pdf' });
       pdfCache = { key, blob };
+      if (kind === 'pdf-preview') {
+        const send = (preferShare) => shareOrDownload(blob, base + '.pdf', { preferShare }).catch((e) => alert('Export failed: ' + e.message));
+        openPdfPreview(blob, base + '.pdf', { onShare: () => send(true), onDownload: () => send(false) });
+        return;
+      }
       await shareOrDownload(blob, base + '.pdf', { preferShare: kind === 'pdf-share' });
     } else {
       const data = { ...current, exportedAt: new Date().toISOString(), app: { name: 'flight-test-report', version: APP_VERSION },

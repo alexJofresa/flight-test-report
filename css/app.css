@@ -258,3 +258,14 @@ html.beta .topbar.tandem { background: linear-gradient(90deg, var(--beta) 0 8px,
 .rules-matrix thead th, .rules-matrix tbody th { background: #f1f4f7; font-weight: 600; }
 .rules-matrix tbody th { text-align: left; }
 .rules .badge, .rules-test .badge { background: #eef1f4; color: var(--muted); }
+
+/* PDF preview (js/preview.js) */
+.pv-overlay { position: fixed; inset: 0; z-index: 60; background: #3b424b; display: flex; flex-direction: column; }
+.pv-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; color: #fff; font-size: .85rem; }
+.pv-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-top .btn.small { min-height: 34px; padding: .2rem .9rem; }
+.pv-pages { flex: 1; overflow: auto; padding: 8px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.pv-page { display: block; width: calc(100% * var(--pv-zoom, 1)); height: auto; margin: 0 auto 10px; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.pv-msg { color: #fff; text-align: center; margin: 3rem 1rem; }
+.pv-actions { display: flex; gap: .5rem; padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; }
+.pv-actions .btn { flex: 1; }
