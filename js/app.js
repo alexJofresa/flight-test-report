@@ -1,7 +1,7 @@
 import {
   FORM, FORMS, getForm, RESULTS, GRADE_ORDER, SPEED_SYSTEM, SCHEMA_VERSION,
   newReport, normalizeReport, progress, suggestedFinalResult, finalResult, reportTitle,
-  fileBaseName, resultLabel, isRowDone, weightLabel, trimmerLabel,
+  fileBaseName, resultLabel, isRowDone, weightLabel, trimmerLabel, missingItems,
   FLIGHT_NUMBERS, parseFlights, toggleFlight,
 } from './form-definition.js';
 import { db, requestPersistence } from './db.js';
@@ -15,7 +15,7 @@ import {
   TRAVEL_BANDS, TRAVEL_CLASS, FOLDING_LINES,
 } from './grading.js';
 
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.7.0-beta.1';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = IS_BETA ? 'ftr-beta.defaults' : 'ftr.defaults';
@@ -418,7 +418,10 @@ function headerFieldHtml(fd, h) {
   const label = `<span>${esc(fd.label)}${fd.unit ? ` (${esc(fd.unit)})` : ''}</span>`;
   const show = fd.showIf ? `data-showif="${fd.showIf.field}=${fd.showIf.value}" ${h[fd.showIf.field] === fd.showIf.value ? '' : 'hidden'}` : '';
   if (fd.type === 'seg') {
-    return `<div class="field ${fd.wide ? 'wide' : ''}" ${show}>${label}${seg(`header.${fd.id}`, fd.options, h[fd.id])}</div>`;
+    // A value from before the field had buttons (e.g. solo trimmers as free text): kept until a button is tapped.
+    const old = h[fd.id] && !fd.options.some((o) => o.v === h[fd.id])
+      ? `<small class="hint old-value" data-old-for="header.${fd.id}">Old value: ${esc(h[fd.id])} (printed as is until you tap a button)</small>` : '';
+    return `<div class="field ${fd.wide ? 'wide' : ''}" ${show}>${label}${seg(`header.${fd.id}`, fd.options, h[fd.id])}${old}</div>`;
   }
   return `
     <label class="field ${fd.wide ? 'wide' : ''}" ${show}>${label}
@@ -456,7 +459,7 @@ function rowHtml(t) {
   const en = enParams(t.id).length ? `<div class="en" data-en-block="${t.id}">${enBlockInner(t, d)}</div>` : '';
 
   return `
-    <section class="card row ${isRowDone(t, d) ? 'done' : ''}" data-test="${t.id}">
+    <section class="card row ${isRowDone(t, d) ? 'done' : ''} ${d.result === 'NA' ? 'is-na' : ''}" data-test="${t.id}">
       <div class="row-head">
         <span class="no">${esc(t.no)}</span>
         <span class="row-label">${esc(t.label)}${t.sub ? ` <small>${esc(t.sub)}</small>` : ''}</span>
@@ -546,7 +549,10 @@ function refreshRow(id) {
   if (blk) blk.innerHTML = enBlockInner(t, d);
   const line = row.querySelector('.auto-line');
   if (line) line.innerHTML = autoLineHtml(d, auto);
-  row.classList.toggle('done', isRowDone(t, d));
+  const done = isRowDone(t, d);
+  row.classList.toggle('done', done);
+  row.classList.toggle('is-na', d.result === 'NA');
+  if (done) row.classList.remove('missing');
 }
 const rowIdOf = (path) => (path && path.startsWith('tests.') ? path.split('.')[1] : null);
 
@@ -557,6 +563,7 @@ function flightHtml(p, value) {
   const btn = (v, on, cls = '') => `<button type="button" class="fl ${cls} ${on ? 'on' : ''}" data-flight="${p}.flight" data-val="${esc(v)}" aria-pressed="${on}">${esc(v)}</button>`;
   return `
         <div class="flight" role="group" aria-label="Flight n°"><span>Flight n°</span>
+          <span class="fl-na">N/A <small>(printed on the PDF for an N/A result)</small></span>
           <div class="fl-grid">${FLIGHT_NUMBERS.map((n) => btn(n, nums.has(n))).join('')}</div>
           ${extra.length ? `<div class="fl-extra">${extra.map((v) => btn(v, true, 'extra')).join('')}</div>` : ''}
         </div>`;
@@ -628,7 +635,7 @@ $app.addEventListener('click', (e) => {
     const val = getPath(current, path) === btn.dataset.val ? '' : btn.dataset.val;
     setPath(current, path, val);
     document.querySelectorAll(`[data-set="${path}"]`).forEach((b) => b.classList.toggle('on', b.dataset.val === val));
-    if (path.startsWith('header.')) refreshConditional();
+    if (path.startsWith('header.')) { refreshConditional(); document.querySelector(`[data-old-for="${path}"]`)?.remove(); }
   } else if (btn.dataset.multi) {
     path = btn.dataset.multi;
     let arr = getPath(current, path);
@@ -652,8 +659,43 @@ $app.addEventListener('click', (e) => {
   scheduleSave();
 });
 
+// "Anti-forgetting": the PDF is shared or downloaded only when nothing is missing (missingItems in
+// form-definition.js). Otherwise list what is missing; "Go to" closes the list (and the preview,
+// via beforeGo) and shows the first missing row; every missing row is outlined until it is done.
+function readyToSend(beforeGo) {
+  const items = missingItems(current);
+  if (!items.length) return true;
+  const overlay = document.createElement('div');
+  overlay.className = 'sig-overlay miss-overlay';
+  overlay.innerHTML = `
+    <div class="sig-box" role="alertdialog" aria-labelledby="miss-title">
+      <div class="sig-title" id="miss-title">Not ready to send</div>
+      <p class="hint">Fill these in before sharing or downloading the PDF (N/A needs no flight n°):</p>
+      <ul class="miss-list">${items.map((m) => `<li><b>${esc(m.no)}</b> ${esc(m.label)}: <span>${esc(m.text)}</span></li>`).join('')}</ul>
+      <div class="sig-actions">
+        <button type="button" class="btn" data-a="close">Close</button>
+        <button type="button" class="btn primary" data-a="go">Go to row ${esc(items[0].no)}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(overlay);
+  const close = () => { overlay.remove(); window.removeEventListener('hashchange', close); };
+  window.addEventListener('hashchange', close);
+  overlay.addEventListener('click', (e) => {
+    const a = e.target.closest('button')?.dataset.a;
+    if (a === 'close') close();
+    if (a === 'go') {
+      close();
+      if (beforeGo) beforeGo();
+      for (const m of items) $app.querySelector(`[data-test="${m.testId}"]`)?.classList.add('missing');
+      setTimeout(() => $app.querySelector(`[data-test="${items[0].testId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    }
+  });
+  return false;
+}
+
 async function doExport(kind) {
   if (saveTimer) await flushSave();
+  if ((kind === 'pdf-share' || kind === 'pdf-download') && !readyToSend()) return;
   const base = fileBaseName(current);
   try {
     if (kind.startsWith('pdf')) {
@@ -661,8 +703,16 @@ async function doExport(kind) {
       const blob = pdfCache && pdfCache.key === key ? pdfCache.blob : new Blob([await buildPdf(current)], { type: 'application/pdf' });
       pdfCache = { key, blob };
       if (kind === 'pdf-preview') {
-        const send = (preferShare) => shareOrDownload(blob, base + '.pdf', { preferShare }).catch((e) => alert('Export failed: ' + e.message));
-        openPdfPreview(blob, base + '.pdf', { onShare: () => send(true), onDownload: () => send(false) });
+        const missing = missingItems(current).length;
+        let pv = null;
+        const send = (preferShare) => {
+          if (!readyToSend(() => pv && pv.close())) return;
+          shareOrDownload(blob, base + '.pdf', { preferShare }).catch((e) => alert('Export failed: ' + e.message));
+        };
+        pv = openPdfPreview(blob, base + '.pdf', {
+          onShare: () => send(true), onDownload: () => send(false),
+          warning: missing ? `${missing} item${missing > 1 ? 's' : ''} missing: Share and Download are blocked` : '',
+        });
         return;
       }
       await shareOrDownload(blob, base + '.pdf', { preferShare: kind === 'pdf-share' });

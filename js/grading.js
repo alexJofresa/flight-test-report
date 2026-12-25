@@ -264,7 +264,11 @@ export function evaluate(testId, data, header = {}) {
 }
 
 // Worst class of the answered parameters ('' if none).
-export const autoResult = (testId, data, header) => worst(evaluate(testId, data, header).map((r) => r.grade));
+// Row 23 ("any other flight procedure") is N/A while its paper answer is No.
+export function autoResult(testId, data, header) {
+  if (testId === 't23_other_procedure' && paperCriteria(testId, data, header).answer === 'no') return 'NA';
+  return worst(evaluate(testId, data, header).map((r) => r.grade));
+}
 
 // For the JSON export: every answer (stored, linked and computed) and its class.
 export function enExport(testId, data, header) {
@@ -275,7 +279,7 @@ export function enExport(testId, data, header) {
     if (r.value) answers[r.id] = r.value;
     if (r.grade) grades[r.id] = r.grade;
   }
-  return { answers, grades, auto: worst(ev.map((r) => r.grade)) };
+  return { answers, grades, auto: autoResult(testId, data, header) };
 }
 
 // "Rest = A": the answers that give an A for every parameter not answered yet.

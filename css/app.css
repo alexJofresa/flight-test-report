@@ -269,3 +269,16 @@ html.beta .topbar.tandem { background: linear-gradient(90deg, var(--beta) 0 8px,
 .pv-msg { color: #fff; text-align: center; margin: 3rem 1rem; }
 .pv-actions { display: flex; gap: .5rem; padding: .6rem .75rem calc(.6rem + env(safe-area-inset-bottom)); background: #fff; }
 .pv-actions .btn { flex: 1; }
+
+/* Anti-forgetting (1.7): missing items before sharing */
+.card.row.missing { outline: 3px solid #c62828; outline-offset: -1px; }
+.miss-overlay { z-index: 70; }
+.miss-list { margin: .3rem 0 .2rem; padding-left: 1.1rem; max-height: 50vh; overflow: auto; font-size: .9rem; }
+.miss-list li { margin: .15rem 0; }
+.miss-list span { color: #c62828; font-weight: 600; }
+.pv-warn { background: #fdecea; color: #8e1c1c; font-size: .85rem; font-weight: 600; padding: .45rem .75rem; }
+.flight .fl-na { display: none; font-weight: 700; }
+.flight .fl-na small { font-weight: 400; color: var(--muted); }
+.row.is-na .flight .fl-na { display: inline; }
+.row.is-na .flight .fl-grid, .row.is-na .flight .fl-extra { display: none; }
+.old-value { display: block; margin-top: .25rem; color: #8a5a00; }

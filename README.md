@@ -100,6 +100,17 @@ The PDF layout is unchanged; it circles what the answers give.
 
 "Preview PDF" shows the PDF full screen in the app (Zoom / Fit), with Share and Download at the bottom. The pages are drawn with PDF.js (`vendor/pdfjs`, legacy build), which is cached for offline use. The phone's back button closes the preview.
 
+## 1.7 beta: checks before sending ("anti-forgetting")
+
+The PDF can be shared or downloaded only when every test is complete:
+- **Every test needs a result** (A–F or N/A) **and a flight n°.** If anything is missing, Share and Download list what is missing; "Go to row …" jumps to the first one, and every missing row is outlined in red until it is filled in. The "x/28 done" counter counts complete rows.
+- **N/A needs no flight n°:** the PDF writes "N/A" on its flight n° line.
+- **Row 23** is N/A automatically while it is "No". Once it is "Yes", it needs a result and a flight n°.
+- **Still allowed when incomplete:** Preview PDF (with a red banner "… missing") and the JSON export (backup).
+- **Solo defaults:** Trimmers is Yes / No, with No by default. Dist btwn seat starts at 43 cm. Free-text trimmers in older reports are kept and printed as is until Yes or No is tapped.
+
+The rules are in `missingItems()` in `js/form-definition.js`; new ones go there.
+
 ## Beta app
 
 New features are tried in a separate **beta app** before they reach the main app:

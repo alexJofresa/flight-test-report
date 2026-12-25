@@ -20,11 +20,13 @@ function loadPdfjs() {
 }
 
 // Opens the preview; actions: { onShare, onDownload } (called with no argument).
-export function openPdfPreview(blob, filename, { onShare, onDownload } = {}) {
+// warning: text shown at the top (e.g. what is missing before it can be shared).
+export function openPdfPreview(blob, filename, { onShare, onDownload, warning = '' } = {}) {
   const overlay = document.createElement('div');
   overlay.className = 'pv-overlay';
   overlay.innerHTML = `
     <div class="pv-top"><span class="pv-name"></span><button type="button" class="btn small" data-a="zoom" disabled>Zoom</button></div>
+    <div class="pv-warn" hidden></div>
     <div class="pv-pages"><p class="pv-msg">Preparing the preview…</p></div>
     <div class="pv-actions">
       <button type="button" class="btn" data-a="close">Close</button>
@@ -32,6 +34,7 @@ export function openPdfPreview(blob, filename, { onShare, onDownload } = {}) {
       <button type="button" class="btn primary" data-a="share">Share</button>
     </div>`;
   overlay.querySelector('.pv-name').textContent = filename;
+  if (warning) { const w = overlay.querySelector('.pv-warn'); w.textContent = warning; w.hidden = false; }
   document.body.appendChild(overlay);
   document.body.classList.add('no-scroll');
   const pagesEl = overlay.querySelector('.pv-pages');

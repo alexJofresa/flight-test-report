@@ -7,7 +7,7 @@
 // Test IDs are stable keys used in the JSON export (and a later P-test import):
 // never rename an existing ID, only add new ones. Solo and tandem share the same IDs.
 
-import { FOLDING_LINES, enParams, paperCriteria } from './grading.js';
+import { FOLDING_LINES, enParams, paperCriteria, autoResult } from './grading.js';
 
 // 2: adds gliderType (solo/tandem), spreaderType, spreaderLength. Version 1 files load as solo.
 // 3: adds per test `en` (EN 926-2 answers, see grading.js) and `resultManual`.
@@ -126,10 +126,13 @@ export const trimmerLabel = (v) => TRIMMER_LABELS[v] || v || '';
 const SOLO_HEAD = [
   ...COMMON_HEAD,
   { id: 'weightConfig', label: 'Weight config.', type: 'seg', options: [o('min', 'Min'), o('max', 'Max')] },
-  { id: 'trimmers', label: 'Trimmers' },
+  // Solo trimmers: Yes / No (No by default). Reports from before 1.7 may hold free text: kept and printed as is.
+  { id: 'trimmers', label: 'Trimmers', type: 'seg', options: [o('yes', 'Yes'), o('no', 'No')] },
   { id: 'distKara', label: 'Dist btwn kara', unit: 'cm', inputmode: 'decimal' },
   { id: 'distSeat', label: 'Dist btwn seat', unit: 'cm', inputmode: 'decimal' },
 ];
+// Values a new report starts with (the pilot can change them).
+const NEW_DEFAULTS = { solo: { trimmers: 'no', distSeat: '43' }, tandem: {} };
 const TANDEM_HEAD = [
   ...COMMON_HEAD,
   { id: 'weightConfig', label: 'Weight config.', type: 'seg', options: [o('min', 'Min'), o('mid', 'Mid'), o('max', 'Max')] },
@@ -179,14 +182,16 @@ export function newReport(type = 'solo', defaults = {}) {
       gliderManufacturer: '', gliderModel: '', gliderSize: '',
       harness: '', totalWeight: '',
       weightConfig: '', // solo: min | max; tandem: min | mid | max
-      trimmers: '', // solo: free text; tandem: close | open
+      trimmers: '', // solo: yes | no (free text before 1.7); tandem: close | open
       distKara: '', distSeat: '',
+      ...NEW_DEFAULTS[form.id],
       spreaderType: '', // tandem only: na | soft | rigid
       spreaderLength: '', // tandem only, cm (rigid spreaders)
     },
     tests: Object.fromEntries(form.tests.map((t) => {
       const row = emptyTest();
       row.criteria = paperCriteria(t.id, row); // default circles (row 23: No)
+      row.result = autoResult(t.id, row); // row 23: N/A while it is No
       return [t.id, row];
     })),
     footer: {
@@ -227,6 +232,7 @@ export function normalizeReport(r) {
     for (const p of enParams(t.id)) if (p.from || p.calc) delete row.en[p.id];
     delete row.enGrades; delete row.autoResult; // derived, written by the export only
     row.criteria = paperCriteria(t.id, row, out.header); // paper circles follow the answers
+    if (!row.resultManual) row.result = autoResult(t.id, row, out.header);
     out.tests[t.id] = row;
   }
   return out;
@@ -285,11 +291,26 @@ export function compactFlights(str) {
   return [...parts, ...extra].join(',');
 }
 
+// A row is done when it has a result and a flight n° (an N/A row needs no flight n°).
 export function isRowDone(test, data) {
-  if (!data) return false;
-  if (test.other) return !!(data.criteria && data.criteria.answer) || !!data.result;
-  return !!data.result;
+  return !!data && !!data.result && (data.result === 'NA' || !!String(data.flight || '').trim());
 }
+
+// What must be filled in before the PDF can be shared or downloaded ("anti-forgetting").
+// One entry per open item: { testId, no, label, what, text }. Add new rules here.
+export function missingItems(report) {
+  const out = [];
+  for (const t of getForm(report).tests) {
+    const d = report.tests[t.id] || {};
+    const row = { testId: t.id, no: t.no, label: t.label };
+    if (!d.result) out.push({ ...row, what: 'result', text: 'no result' });
+    else if (d.result !== 'NA' && !String(d.flight || '').trim()) out.push({ ...row, what: 'flight', text: 'no flight n°' });
+  }
+  return out;
+}
+
+// Solo trimmers as printed: Yes / No, or the free text of a report from before 1.7.
+export const soloTrimmersText = (v) => ({ yes: 'Yes', no: 'No' }[v] ?? (v || ''));
 
 export function progress(report) {
   const tests = getForm(report).tests;
