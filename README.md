@@ -100,7 +100,7 @@ The PDF layout is unchanged; it circles what the answers give.
 
 "Preview PDF" shows the PDF full screen in the app (Zoom / Fit), with Share and Download at the bottom. The pages are drawn with PDF.js (`vendor/pdfjs`, legacy build), which is cached for offline use. The phone's back button closes the preview.
 
-## 1.7 beta: checks before sending ("anti-forgetting")
+## Checks before sending ("anti-forgetting", 1.7)
 
 The PDF can be shared or downloaded only when every test is complete:
 - **Every test needs a result** (A–F or N/A) **and a flight n°.** If anything is missing, Share and Download list what is missing; "Go to row …" jumps to the first one, and every missing row is outlined in red until it is filled in. The "x/28 done" counter counts complete rows.
@@ -124,7 +124,7 @@ Both are built from the same code. The beta is recognised by its address (`-beta
 
 Its reports never mix with the main app's. To try a real report in the beta, export the JSON from the main app and import it in the beta.
 
-Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main`, set the versions, and push `origin main`. Version 1.6.0 was promoted this way on 2026-12-25; the beta continues from there.
+Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main`, set the versions, and push `origin main`. Versions 1.6.0 and 1.7.0 were promoted this way on 2026-12-25; the beta continues from there.
 
 ## Files
 
