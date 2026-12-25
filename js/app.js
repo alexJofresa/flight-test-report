@@ -15,7 +15,7 @@ import {
   TRAVEL_BANDS, TRAVEL_CLASS, FOLDING_LINES,
 } from './grading.js';
 
-export const APP_VERSION = '1.6.0-beta.4';
+export const APP_VERSION = '1.6.0';
 
 const $app = document.getElementById('app');
 const DEFAULTS_KEY = IS_BETA ? 'ftr-beta.defaults' : 'ftr.defaults';

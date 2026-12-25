@@ -23,9 +23,9 @@ From then on, open it from the home screen icon. It works without network.
 ## Use
 
 1. **+ Solo** or **+ Tandem.** Pilot, place and inspector name are pre-filled from the last report.
-2. After each flight, open the report and, for each test you flew, set the **result** (A–F, N/A), the **flight n°** (tap one or more of 1–10; printed as "1,2,3", or "1-6" when the list is too long for the line) and the criteria you would have circled on paper. Everything is saved automatically.
+2. After each flight, open the report and, for each test you flew, set the **result** (A–F, N/A), the **flight n°** (tap one or more of 1–10; printed as "1,2,3", or "1-6" when the list is too long for the line) and answer the EN 926-2 questions of the row: the result letter and the paper circles follow automatically (see below). Everything is saved automatically.
 3. **Test final result** is suggested automatically (the worst grade among the tests). Tap a grade to override it.
-4. Sign with your finger, then **Export → Share PDF** (e-mail or WhatsApp to the office) and **Share JSON** (data file).
+4. Sign with your finger, then **Export → Preview PDF** to check it, and **Share** it (e-mail or WhatsApp to the office) and **Share JSON** (data file).
 5. **New sheet, same glider** (on the report list) starts the next sheet with the header copied:
    - **Solo:** Min ↔ Max switched, total weight left empty.
    - **Tandem:** same weight and Min/Mid/Max, trimmers switched Close ↔ Open (e.g. "Min closed" → "Min open").
@@ -80,6 +80,26 @@ Texts too long for the form continue on an extra page, "Additional notes": long 
 
 The app's speed-system buttons show the pulley drawings taken from the solo form (`img/pulley-*.png`).
 
+## EN 926-2 classification per test (1.6)
+
+Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), and each answer shows its class.
+- **Result:** the row's result is the **worst** answer and is filled in automatically. Tap another letter to set it by hand; tap that letter again to go back to automatic.
+- **Paper circles follow the answers:** the paper chips are gone. Each row shows a read-only "PDF:" line with what the PDF will circle, worked out from the answers (`PAPER` in `js/grading.js`, listed under "PDF circles" in the rules view). For example: row 10 rocking back > 45° circles Rocking, a spontaneous recovery in 3–5 s circles 3-5 sec, a pilot-action recovery circles Action, a dive forward of 30° or more circles Dive. Row 14: a change of course of 180°–360° or > 360° circles >180°, and re-inflation C or worse circles Action. Row 23 is No until one of its questions is answered. Rows that have no answers yet (reports made before 1.6, or imported from an older JSON) keep the circles they have.
+- **Same tap as the paper circle:** take-off behaviour, spiral turns and spin rotation are answered once, in the EN block.
+- **Minimum speed** comes from the typed min speed and circles <25 / 25-30 / >30 without a tap. It is tapped only when no speed is typed.
+- **Row 10 change of course** is "Keeping course" by default.
+- **Computed:** sections 3 and 4 are worked out from the speeds, the control travel, and the total weight.
+- **Matrices:** sections 10 and 14 combine two answers through their table.
+- **Folding lines used** (§ 24) counts as C in the suggested final result (EN 926-2 A1:2021).
+- **"Rest = A"** answers every open question of a row with its A option.
+- **Checking the tables:** "EN 926-2 grading rules used by the app" (link on the report list) shows every table the app uses.
+
+The PDF layout is unchanged; it circles what the answers give.
+
+## PDF preview (1.6)
+
+"Preview PDF" shows the PDF full screen in the app (Zoom / Fit), with Share and Download at the bottom. The pages are drawn with PDF.js (`vendor/pdfjs`, legacy build), which is cached for offline use. The phone's back button closes the preview.
+
 ## Beta app
 
 New features are tried in a separate **beta app** before they reach the main app:
@@ -93,25 +113,7 @@ Both are built from the same code. The beta is recognised by its address (`-beta
 
 Its reports never mix with the main app's. To try a real report in the beta, export the JSON from the main app and import it in the beta.
 
-Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main`, set the versions, and push `origin main`.
-
-### Beta 1.6: EN 926-2 classification per test
-
-Each row asks the measured parameters of its EN 926-2 table (`js/grading.js`), and each answer shows its class.
-- **Result:** the row's result is the **worst** answer and is filled in automatically. Tap another letter to set it by hand; tap that letter again to go back to automatic.
-- **Paper circles follow the answers (1.6.0-beta.2):** the paper chips are gone. Each row shows a read-only "PDF:" line with what the PDF will circle, worked out from the answers (`PAPER` in `js/grading.js`, listed under "PDF circles" in the rules view). For example: row 10 rocking back > 45° circles Rocking, a spontaneous recovery in 3–5 s circles 3-5 sec, a pilot-action recovery circles Action, a dive forward of 30° or more circles Dive. Row 14: a change of course of 180°–360° or > 360° circles >180°, and re-inflation C or worse circles Action. Row 23 is No until one of its questions is answered. Rows that have no answers yet (reports from before, or imported from the main app) keep the circles they have.
-- **Same tap as the paper circle:** take-off behaviour, spiral turns and spin rotation are answered once, in the EN block.
-- **Minimum speed** comes from the typed min speed and circles <25 / 25-30 / >30 without a tap. It is tapped only when no speed is typed.
-- **Row 10 change of course** is "Keeping course" by default.
-- **Computed:** sections 3 and 4 are worked out from the speeds, the control travel, and the total weight.
-- **Matrices:** sections 10 and 14 combine two answers through their table.
-- **Folding lines used** (§ 24) counts as C in the suggested final result (EN 926-2 A1:2021).
-- **"Rest = A"** answers every open question of a row with its A option.
-- **Checking the tables:** "EN 926-2 grading rules used by the app" (link on the report list) shows every table the app uses.
-
-The PDF layout is unchanged; it circles what the answers give.
-
-**PDF preview (1.6.0-beta.4):** "Preview PDF" shows the PDF full screen in the app (Zoom / Fit), with Share and Download at the bottom. The pages are drawn with PDF.js (`vendor/pdfjs`, legacy build), which is cached for offline use. The phone's back button closes the preview.
+Publish the beta: `git push beta beta:main`. Promote it: merge `beta` into `main`, set the versions, and push `origin main`. Version 1.6.0 was promoted this way on 2026-12-25; the beta continues from there.
 
 ## Files
 
@@ -125,11 +127,11 @@ The PDF layout is unchanged; it circles what the answers give.
 | `img/` | Stamp logo, pulley drawings |
 | `js/db.js` | Storage on the phone (IndexedDB) |
 | `js/signature.js` | Finger signature |
-| `js/preview.js` | PDF preview before sharing (beta) |
+| `js/preview.js` | PDF preview before sharing |
 | `js/reference.js` | EN 926-2 reference sheet (download, offline copy, viewer) |
 | `sw.js` | Offline cache. **Change `CACHE_VERSION` on every release.** |
 | `vendor/pdf-lib.min.js` | pdf-lib 1.17.1 (MIT, `vendor/pdf-lib.LICENSE.md`), stored in the project so it works offline |
-| `vendor/pdfjs/` | PDF.js 4.10.38 legacy build (Apache-2.0, `vendor/pdfjs/LICENSE`), draws the PDF preview (beta); renamed `.mjs` to `.js` so every server sends it as JavaScript |
+| `vendor/pdfjs/` | PDF.js 4.10.38 legacy build (Apache-2.0, `vendor/pdfjs/LICENSE`), draws the PDF preview; renamed `.mjs` to `.js` so every server sends it as JavaScript |
 
 ## Run locally
 
@@ -184,7 +186,7 @@ Open http://localhost:8000 and use the browser's device emulation (F12 → phone
 - `result` is one of `A B C D F NA`, or `""` if not filled in.
 - A tandem report contains only its 22 tests. Solo and tandem use the **same test IDs** for the same manoeuvre.
 - Version 1 files (made before the tandem form existed) have no `gliderType` and are imported as solo.
-- Schema 3 (beta) adds per test:
+- Schema 3 (1.6) adds per test:
   - `en`: the EN 926-2 answers, e.g. `{ "rising": "overshoots", "special_technique": "no" }`.
   - `resultManual`: `true` when the result was tapped by hand.
   - On export only: `enGrades` (the class of each answer) and `autoResult`. Plus `classification: { standard, gradingVersion }` at the top.
